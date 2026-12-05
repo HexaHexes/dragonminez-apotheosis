@@ -8,15 +8,6 @@ name: CI
 on:
   pull_request:
   workflow_dispatch:
-    inputs:
-      base_sha:
-        description: >-
-          Commit the version guards should diff against - the pre-bump tip of a
-          line branch, passed by version-bump.yml. Leave empty only when
-          dispatching on the default line by hand (the fallback then compares
-          against the default branch, which is wrong for any other line).
-        type: string
-        required: false
 
 permissions:
   contents: read
@@ -50,16 +41,19 @@ jobs:
       # so assert a non-zero count rather than trusting the exit code.
       - name: Assert the JUnit suite actually ran
         run: |
-          if [ ! -d build/test-results/test ]; then
+          # Stonecutter pilot: each node writes its own results directory
+          # (versions/<node>/build/test-results/test), so the count aggregates
+          # every node's run.
+          if ! compgen -G "versions/*/build/test-results/test" > /dev/null; then
             echo "::error::No test results directory. :test was NO-SOURCE, so nothing ran."
             exit 1
           fi
 
-          TOTAL=$(grep -ho 'tests="[0-9]*"' build/test-results/test/TEST-*.xml 2>/dev/null \
+          TOTAL=$(grep -ho 'tests="[0-9]*"' versions/*/build/test-results/test/TEST-*.xml 2>/dev/null \
                   | grep -o '[0-9]*' | awk '{s+=$1} END {print s+0}')
-          FAILED=$(grep -ho 'failures="[0-9]*"' build/test-results/test/TEST-*.xml 2>/dev/null \
+          FAILED=$(grep -ho 'failures="[0-9]*"' versions/*/build/test-results/test/TEST-*.xml 2>/dev/null \
                    | grep -o '[0-9]*' | awk '{s+=$1} END {print s+0}')
-          ERRORED=$(grep -ho 'errors="[0-9]*"' build/test-results/test/TEST-*.xml 2>/dev/null \
+          ERRORED=$(grep -ho 'errors="[0-9]*"' versions/*/build/test-results/test/TEST-*.xml 2>/dev/null \
                     | grep -o '[0-9]*' | awk '{s+=$1} END {print s+0}')
 
           echo "tests=$TOTAL failures=$FAILED errors=$ERRORED"
@@ -310,19 +304,17 @@ jobs:
 
       - name: Enforce the version doctrine (bumps ride CI/CD)
         env:
-          BASE: ${{ github.event.pull_request.base.sha || inputs.base_sha || github.event.repository.default_branch }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.repository.default_branch }}
           HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
           set -euo pipefail
 
-          # BASE resolves in order: the pull_request base (normal PR runs), the
-          # base_sha input version-bump.yml passes on its branch dispatch (the
-          # pre-bump tip of that line - issue #123), then the default branch for
-          # a hand dispatch on the default line. On dispatch there is no
-          # pull_request event and a NAME checkout only materializes the
-          # dispatched ref: Git's revision DWIM does not walk to
-          # refs/remotes/origin/<name>, so `git diff neoforge-1.21.1 ...` dies
-          # with "ambiguous argument" (exit 128). Compare against the
+          # On workflow_dispatch (the version-bump path: version-bump.yml runs
+          # `gh workflow run ci.yml --ref <branch>`) there is no pull_request
+          # event, so BASE falls back to the default branch NAME - and that
+          # checkout only materializes the dispatched ref. Git's revision DWIM
+          # does not walk to refs/remotes/origin/<name>, so `git diff neoforge-1.21.1 ...`
+          # dies with "ambiguous argument" (exit 128). Compare against the
           # remote-tracking ref instead; fetch it if even that is missing.
           if ! printf '%s' "$BASE" | grep -Eq '^[0-9a-f]{40}$'; then
             BASE="origin/$BASE"
@@ -367,14 +359,13 @@ jobs:
       - name: Enforce breaking changes require a major or minor bump
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE: ${{ github.event.pull_request.base.sha || inputs.base_sha || github.event.repository.default_branch }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.repository.default_branch }}
         run: |
           set -euo pipefail
 
-          # Same resolution chain as above (pull_request base, then the base_sha
-          # input version-bump.yml passes on a line dispatch, then the default
-          # branch): a NAME has no local ref in this checkout, so resolve it to
-          # the remote-tracking ref before `git show` uses it.
+          # Same dispatch fallback as above: on workflow_dispatch BASE is the
+          # default branch name, which this checkout has no local ref for -
+          # resolve it to the remote-tracking ref before `git show` uses it.
           if ! printf '%s' "$BASE" | grep -Eq '^[0-9a-f]{40}$'; then
             BASE="origin/$BASE"
             if ! git rev-parse --verify -q "$BASE^{commit}" >/dev/null 2>&1; then

@@ -1,3 +1,4 @@
+//? if neoforge {
 package org.bitwisemadness.examplemod.gametest;
 
 import net.minecraft.gametest.framework.GameTest;
@@ -26,3 +27,4 @@ public final class ExampleGameTests {
         helper.succeed();
     }
 }
+//?}

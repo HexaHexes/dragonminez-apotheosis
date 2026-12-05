@@ -91,3 +91,27 @@ So for any change touching the `client` array:
    a production-mapping environment (the real pack) before cutting a release.
 4. Grep `logs/latest.log` for `Mixin apply for mod`, `Failed to apply mixin`,
    `No refMap loaded` - any hit is a release blocker, not a warning.
+
+## Multi-loader mixin wiring (Stonecutter tree)
+
+The rules above are neoforge-1.21.x rules. On the multi-target tree the
+runtime mappings differ per loader, so the wiring does too:
+
+- **NeoForge 1.21.x** - rule 4 as written: Mojmap at runtime, no refmap, and
+  the config is declared in the `[[mixins]]` section of `neoforge.mods.toml`.
+- **Forge 1.20.1** - SRG names at runtime: add the mixin annotation processor
+  (`org.spongepowered:mixin:0.8.5:processor`), name the refmap with the
+  `mixin { add sourceSets.main, '<mod_id>.mixins.refmap.json' }` block in
+  `build.forge.gradle`, and set the `MixinConfigs` manifest attribute on the
+  jar. A forge-shaped config copy carrying the `refmap` key lives in the
+  repo's `src/main/templates/forge/META-INF/`.
+- **Fabric** - Loom runs the mixin annotation processor and generates the
+  refmap automatically; register the config through the `"mixins"` entry in
+  `fabric.mod.json`.
+
+The mixin classes themselves live in the shared `src/` and compile
+identically on every loader - they reference Minecraft classes, which all
+three toolchains present in official mappings. What differs is only how each
+loader finds the config and resolves names at runtime. Verify per loader:
+`gradlew :<node>:build`, plus one `runClient` per loader that loads client
+mixins (the dedicated-server GameTest run never loads the `client` array).
