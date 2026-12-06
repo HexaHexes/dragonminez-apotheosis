@@ -1,5 +1,5 @@
 name: Publish to CurseForge
-(Registration nudge: these files existed on the default branch after the scaffold push but GitHub never registered them, so the Release dispatch hit HTTP 404; this push re-registers them.)
+# (Registration nudge: these files existed on the default branch after the scaffold push but GitHub never registered them, so the Release dispatch hit HTTP 404; this push re-registers them.)
 
 # Deliberately separate from release.yml. A CurseForge outage fails only this
 # workflow and never the GitHub release.
