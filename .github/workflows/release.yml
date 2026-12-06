@@ -22,8 +22,14 @@ name: Release
 
 on:
   push:
+    # Union of loader patterns (#114): a repo's default branch may predate the
+    # one-tree ruling and keep a legacy loader-line name (forge-1.20.1), and
+    # that branch must still release on push. Feature branches never carry a
+    # loader prefix (AGENTS.md, Git & release) for exactly this reason.
     branches:
       - 'neoforge-*'
+      - 'forge-*'
+      - 'fabric-*'
   # Retry entry for the post-merge version bump: the bump pushes with a PAT
   # whose push cascades into this workflow, so Release normally fires from the
   # bump itself - dispatch here to re-run a Release that failed (e.g. an auth
