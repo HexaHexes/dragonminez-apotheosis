@@ -1,4 +1,4 @@
-<project name>
+DragonMine Z: Apotheosis Support
 Copyright (c) 2026 Bitwise Madness
 
 This mod is licensed under the GNU Lesser General Public License v2.1 - see
@@ -10,4 +10,18 @@ without a right to do so.
 
 - Minecraft is a trademark of Mojang AB. This mod is not affiliated with or
   endorsed by Mojang.
-- NeoForge: https://neoforged.net/
+- Forge: https://files.minecraftforge.net/
+- Apotheosis by Shadows_of_Fire: https://www.curseforge.com/minecraft/mc-mods/apotheosis
+  (boss layer, affixes and gems; its configs are read and corrected, and its
+  datapack registries are overridden by this mod's shipped data.)
+- Apothic Attributes (AttributesLib): https://www.curseforge.com/minecraft/mc-mods/apothic-attributes
+  (attribute surfaces the bridge converts.)
+- DragonMine Z: config files are read and rewritten; its public API classes
+  are referenced from this mod's event handlers.
+  https://www.curseforge.com/minecraft/mc-mods/dragonminez
+- DMZ Sparking: config files are read and rewritten.
+  https://www.curseforge.com/minecraft/mc-mods/dmzsparking
+- This mod replaces the functionality of "DMZ Apothic & Vanilla Scaling"
+  (dmzscaling) and "DragonMine Z: Apothic Stats" (apothicdmz); their
+  datapack content and configurations are carried forward as this mod's
+  starting point.

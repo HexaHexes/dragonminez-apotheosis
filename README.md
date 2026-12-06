@@ -1,112 +1,56 @@
-# Example Mod
+# DragonMine Z: Apotheosis Support
 
-A short, player-facing pitch goes here: one or two sentences on what the mod adds
-or changes, written for someone deciding whether to install it.
+DragonMine Z: Apotheosis Support is the Apotheosis-side companion for the
+Dragon Ball pack: it carries everything Apotheosis-facing for the pack's
+lore accuracy - the boss layer (stat sources, roster filtering, the
+Apotheosis-side definitions), the attribute bridge that converts external
+attribute modifiers into DragonMine Z stat bonuses, the affix and gem
+content, and the tuning of Apotheosis's modules - as this mod's own
+implementations behind config knobs.
+
+It exists as its own mod so the Apotheosis surface (including the mixins
+and the release churn that follows Apotheosis updates) stays isolated
+from the config-patcher core in `dragonminez-lore`. Everything this mod
+changes is exposed as a tuning knob in its own server config, and no
+value is applied without a setting behind it.
 
 ## What it does
 
-- Describe the first mechanic in plain terms.
-- Describe the second mechanic in plain terms.
+The absorption is in progress; each piece lands behind its own issue:
 
-## Dependencies
+- **Boss layer** - one canonical stat table drives the boss sources that
+  `DragonMine Z: Apothic Stats` and `DMZ Apothic & Vanilla Scaling` used
+  to split between them, plus the Apotheosis roster filter (DMZ-namespace
+  bosses only, vanilla Apotheosis minibosses disabled).
+- **Attribute bridge** - external attribute modifiers (Apotheosis,
+  Apothic Attributes) converted into DragonMine Z stat bonuses, including
+  the ki/stamina bridge attributes.
+- **Affixes and gems** - the content the absorbed mods shipped, with its
+  assets, carried as this mod's data.
+- **Module tuning** - Apotheosis's configs (enchantment caps, adventure
+  rates, spawner rules) corrected through the same idempotent,
+  backup-first config patching the family uses.
 
-| | Mod | Why |
-|---|---|---|
-| Required | Minecraft | — |
-| Required | NeoForge | — |
-| Optional | Example Library | What breaks or is missing without it |
+## Status
 
-## In-game config editing
+In development - the absorption work is tracked in this repository's
+issues. `DMZ Apothic & Vanilla Scaling` and `DragonMine Z: Apothic Stats`
+are replaced piece by piece; until a piece lands, the original mod still
+provides it.
 
-Mods built with this template can be edited in-game with
-[Configured](https://www.curseforge.com/minecraft/mc-mods/configured) - install
-it like any other mod; it adds no code to this one. Open the mod list, select a
-mod, press Config, and change values directly: Configured writes through
-NeoForge's config system, so a reload applies the new values without restarting
-the game.
+## Configuration
 
-This template pre-wires the config-screen background in
-`src/main/templates/META-INF/neoforge.mods.toml`
-(`[modproperties.${mod_id}] configuredBackground`) - point it at any texture you
-like. Note Configured only shows a menu for mods that actually register a
-config: a template-derived mod with no registered settings has nothing to show.
-
-## Using this template
-
-This repository is a **template** for new NeoForge mods in this org. To start a
-mod from it: create a new repository from this template (or copy the folder),
-then work through the **rename checklist** below. Every step is mechanical.
-
-### Rename checklist
-
-The mod's identity is deliberately concentrated so a rename touches a handful of
-known places. Search the repo for each of these before you start.
-
-1. **`gradle.properties`**: set `mod_id`, `mod_name`, `mod_version`,
-   `mod_group_id`, `mod_authors`, `mod_description`. This is the single source
-   of truth: `build.gradle` reads these, and the `neoforge.mods.toml`
-   placeholders are filled from them at build time.
-2. **`settings.gradle`**: set `rootProject.name` to the same value as `mod_id`.
-3. **`build.gradle`**: `archivesName` reads `mod_id` plus the loader line
-   (`loader_id` + `minecraft_version`), giving the org-standard jar name
-   `<mod_id>-<loader>-<mc_version>-<version>.jar`. Leave it unless you want a
-   jar name that differs from that formula.
-4. **Default branch**: it must be the loader line, never `main` -
-   `neoforge-1.21.1` when this template's line is right for you. A repo created
-   from this template already has it; otherwise rename the branch
-   (`gh api -X POST repos/HexaHexes/<repo-name>/branches/<old>/rename -f
-   new_name=<loader>-<mc_version>`) before the first PR. The branch rulesets
-   track the default branch, so they follow the rename.
-5. **Java package**: move `src/main/java/org/bitwisemadness/examplemod/` and
-   `src/gametest/java/org/bitwisemadness/examplemod/` to your new
-   `mod_group_id` path, and update the `package` declarations.
-6. **`ExampleMod.MOD_ID`**: set the constant to the new `mod_id`. It is the
-   value `@Mod` is annotated with, and it must match `mod_id` exactly.
-7. **Mixins config**: rename `src/main/resources/examplemod.mixins.json` to
-   `<mod_id>.mixins.json`, and set its `package` to your mixin package. The
-   `[[mixins]]` entry in `src/main/templates/META-INF/neoforge.mods.toml`
-   already references it by `${mod_id}.mixins.json`.
-   See [`docs/mixin-rules.md`](docs/mixin-rules.md) for the mixin rules:
-   no inherited-member `@Shadow`s, no refmap, and how to verify client mixins
-   (CI never loads the `client` array).
-8. **GameTest template structure**: if you keep the smoke test, the structure
-   lives at `src/gametest/resources/data/<mod_id>/structure/empty.nbt`; move it
-   under your new mod id. The smoke test's `@GameTest(template = "empty")`
-   resolves it.
-9. **`agents/REPO.md`**: fill in the repo header (repo, mod id, loader line,
-   jar name), the
-   description, the dependencies, the test line and the gotchas. Do not edit
-   `agents/AGENTS.md`: it is pulled verbatim from the template repo and only
-   changes there.
-10. **Publishing block in `build.gradle`**: set the GitHub Packages URL in the
-    `publishing` block to this repository
-    (`https://maven.pkg.github.com/HexaHexes/<repo-name>`); the artifactId and the
-    pom metadata already read from `gradle.properties`.
-11. **`NOTICE`**: replace `<project name>` with the mod name and add attribution
-    for anything the mod reads through public APIs or includes. The file is
-    mandatory and must never be deleted.
-
-Search for leftovers before your first build:
-
-```
-examplemod
-Example Mod
-org.bitwisemadness.examplemod
-```
-
-All three should return nothing once the rename is complete.
+Everything will live in one file, `dragonminez_apotheosis-server.toml` (a
+SERVER config, so it travels with the world save): a switch per feature
+group plus the values each group applies. Details grow with the
+implementation and are documented here as they land.
 
 ## Credits
 
-- Built on [NeoForge](https://neoforged.net/).
+- Built on [Minecraft Forge](https://files.minecraftforge.net/).
+- [Apotheosis](https://www.curseforge.com/minecraft/mc-mods/apotheosis) by Shadows_of_Fire.
+- [Apothic Attributes](https://www.curseforge.com/minecraft/mc-mods/apothic-attributes) (AttributesLib).
 
 ## License
 
-GNU Lesser General Public License v2.1 — see [`LICENSE`](LICENSE).
-Copyright (c) 2026 Bitwise Madness.
-
-## AI disclosure
-
-Parts of this project were written with the assistance of AI coding tools.
-AI-assisted code, data and documentation ship only after human review by the
-maintainers.
+GNU Lesser General Public License v2.1 - see [`LICENSE`](LICENSE).

@@ -1,7 +1,8 @@
 # Mod metadata file. Values written in dollar-brace form are replaced at build
 # time from the node's gradle.properties (see generateModMetadata in the node
 # build script), so mod identity is edited in one place only.
-# See https://docs.minecraftforge.net/en/1.20.x/gettingstarted/structuring/#the-mods-toml-file
+# Schema: https://mcforge.readthedocs.io/en/1.20.1/gettingstarted/metadata/
+# (Forge reads [[dependencies.<modid>]] as mandatory/versionRange/ordering/side.)
 
 modLoader = "javafml"
 loaderVersion = "${loader_version_range}"
@@ -12,18 +13,55 @@ modId = "${mod_id}"
 version = "${mod_version}"
 displayName = "${mod_name}"
 authors = "${mod_authors}"
+# Server-authoritative: the boss layer, the attribute bridge and the
+# datapack content all run on the server; players need not install this
+# mod to join.
+displayTest = "IGNORE_SERVER_VERSION"
 description = '''${mod_description}'''
 
 [[dependencies.${mod_id}]]
 modId = "forge"
-type = "required"
+mandatory = true
 versionRange = "[${forge_version},)"
 ordering = "NONE"
 side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "minecraft"
-type = "required"
+mandatory = true
 versionRange = "${minecraft_version_range}"
 ordering = "NONE"
+side = "BOTH"
+
+# This mod exists only beside its integration targets: without Dragon Mine Z
+# there are no stats to bridge, and without Apotheosis there is no boss layer,
+# affixes or gems to tune - both are mandatory. The bridge's secondary
+# surfaces (Apothic Attributes, curios slots) stay optional so the mod loads
+# on a leaner graph.
+[[dependencies.${mod_id}]]
+modId = "dragonminez"
+mandatory = true
+versionRange = "[2.2,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "apotheosis"
+mandatory = true
+versionRange = "[7.4,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "attributeslib"
+mandatory = false
+versionRange = "[1.3,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "curios"
+mandatory = false
+versionRange = "[5.1,)"
+ordering = "AFTER"
 side = "BOTH"

@@ -32,7 +32,7 @@ stonecutter {
         version("1.20.1-forge", "1.20.1").buildscript = "build.forge.gradle"
         version("1.21.1-fabric", "1.21.1").buildscript = "build.fabric.gradle"
         version("1.20.1-fabric", "1.20.1").buildscript = "build.fabric.gradle"
-        vcsVersion = "1.21.1-neoforge"
+        vcsVersion = "1.20.1-forge"
     }
 }
 
