@@ -1,10 +1,13 @@
 name: Release
 
-# Runs on pushes to the default branch (the Stonecutter multi-target tree,
-# ruling in issue #132): when the root mod_version has targets with no matching
+# Runs on pushes to loader-line branches (<loader_id>-<mc version> - one
+# branch per supported loader and Minecraft version, the org rule in
+# agents/AGENTS.md): when the pushed line's target has no matching
 # <loader>-<mc>-<version> release yet, build the tree and publish one GitHub
-# release per target - each tagged with its own loader line, exactly as the
-# line-branch scheme tagged them, but cut from one commit.
+# release for that line - each tagged with its own loader line, exactly as
+# the line-branch scheme tagged them. The tree is multi-target (ruling in
+# issue #132), but only the pushed line publishes: the other nodes are
+# template parity and are filtered out below.
 #
 # Targets are discovered from versions/*/gradle.properties (loader_id +
 # minecraft_version per node); tag, jar name and publication GAV all derive
@@ -85,13 +88,20 @@ jobs:
           # One target per versions/<node> directory. The node's
           # gradle.properties carries loader_id + minecraft_version; the tag
           # mirrors the node's publication GAV (<loader>-<mc>-<version>), so
-          # tag, jar name and Packages coordinate cannot drift apart.
+          # tag, jar name and Packages coordinate cannot drift apart. Only
+          # the pushed loader line releases (org rule: a line releases
+          # itself) - the tree's other nodes are template parity and must
+          # never publish.
           : > targets.txt
           if [ "$SKIP" != "true" ]; then
             for PROPS in versions/*/gradle.properties; do
               NODE=$(dirname "$PROPS" | xargs basename)
               LOADER=$(grep '^loader_id=' "$PROPS" | cut -d= -f2 | tr -d '[:space:]')
               MC=$(grep '^minecraft_version=' "$PROPS" | cut -d= -f2 | tr -d '[:space:]')
+              if [ "$LOADER-$MC" != "$GITHUB_REF_NAME" ]; then
+                echo "$NODE ($LOADER-$MC) is not the pushed line ($GITHUB_REF_NAME); skipping."
+                continue
+              fi
               TAG="$LOADER-$MC-$VERSION"
               # Ask GitHub rather than the local refs: actions/checkout does
               # not fetch tags by default, so a refs/tags probe would never

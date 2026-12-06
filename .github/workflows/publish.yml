@@ -1,4 +1,5 @@
 name: Publish
+(Registration nudge: these files existed on the default branch after the scaffold push but GitHub never registered them, so the Release dispatch hit HTTP 404; this push re-registers them.)
 
 # Publishes this repo's artifacts to the org's GitHub Packages Maven registry,
 # so consumers resolve them from Maven and never from a local jar.
