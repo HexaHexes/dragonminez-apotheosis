@@ -105,7 +105,22 @@ repositories {
     mavenCentral()
 }
 
+repositories {
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
 dependencies {
+    // GameTest runtime: the mixin spike needs its target present - Apotheosis
+    // with its mandatory deps (MDG does not make mod deps transitive).
+    gameTestServerAdditionalRuntimeClasspath "maven.modrinth:apotheosis:tT3CLYvK"
+    gameTestServerAdditionalRuntimeClasspath "maven.modrinth:apothic-attributes:fwL9CWGd"
+    gameTestServerAdditionalRuntimeClasspath "maven.modrinth:placebo:6SkuAGoz"
+    // GameTest runtime: the mixin spike needs its target present - Apotheosis
+    // with its mandatory deps (MDG does not make modRuntimeOnly transitive).
+
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

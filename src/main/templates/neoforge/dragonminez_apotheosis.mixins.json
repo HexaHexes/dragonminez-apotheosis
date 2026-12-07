@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "org.bitwisemadness.dragonminezapotheosis.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": [
+    "BossRegistrySpike"
+  ],
+  "client": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

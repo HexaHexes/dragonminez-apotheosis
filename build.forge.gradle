@@ -37,11 +37,27 @@ legacyForge {
     runs {
         client {
             client()
+            // Dev runs load the mod as a folder, so the jar's MixinConfigs
+            // manifest is invisible; pass the config to mixin's launch plugin
+            // (CommandLineOptions parses --mixin.config from the command line).
+            programArgument '--mixin.config'
+            programArgument 'dragonminez_apotheosis.mixins.json'
+            // Show mixin config selection and application in dev logs
+            // (docs/mixin-rules.md verification greps rely on these lines).
+            systemProperty 'mixin.debug.verbose', 'true'
         }
 
         server {
             server()
             programArgument '--nogui'
+            // Dev runs load the mod as a folder, so the jar's MixinConfigs
+            // manifest is invisible; pass the config to mixin's launch plugin
+            // (CommandLineOptions parses --mixin.config from the command line).
+            programArgument '--mixin.config'
+            programArgument 'dragonminez_apotheosis.mixins.json'
+            // Show mixin config selection and application in dev logs
+            // (docs/mixin-rules.md verification greps rely on these lines).
+            systemProperty 'mixin.debug.verbose', 'true'
         }
     }
 
@@ -99,7 +115,15 @@ repositories {
     }
 }
 
+// Mixin wiring (docs/mixin-rules.md, forge-1.20.1 section): SRG at runtime,
+// so the annotation processor generates the refmap named below; the jar
+// manifest carries MixinConfigs so FML finds the config in production.
+mixin {
+    add sourceSets.main, 'dragonminez_apotheosis.mixins.refmap.json'
+}
+
 dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -133,6 +157,7 @@ dependencies {
     modRuntimeOnly "maven.modrinth:terrablender:${terrablenderVersionId}"
     modRuntimeOnly "maven.modrinth:apotheosis:${apotheosisVersionId}"
     modRuntimeOnly "maven.modrinth:apothic-attributes:${apothicAttributesVersionId}"
+    modRuntimeOnly "maven.modrinth:placebo:6SkuAGoz"   // Placebo 1.20.1-8.6.3 (Apotheosis mandatory dep)
     modRuntimeOnly "curse.maven:dmzsparking-1663613:${dmzSparkingFileId}"
 }
 
@@ -215,5 +240,11 @@ spotless {
         trimTrailingWhitespace()
         endWithNewline()
         importOrder()
+    }
+}
+
+jar {
+    manifest {
+        attributes 'MixinConfigs': 'dragonminez_apotheosis.mixins.json'
     }
 }
