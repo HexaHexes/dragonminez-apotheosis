@@ -36,3 +36,6 @@ side = "BOTH"
 # Add your mod's dependencies below. Use type = "optional" for anything the mod
 # works without, and gate the code that touches it (mixins, registrations) so it
 # no-ops when the dependency is absent.
+
+[[mixins]]
+config="dragonminez_apotheosis.mixins.json"
