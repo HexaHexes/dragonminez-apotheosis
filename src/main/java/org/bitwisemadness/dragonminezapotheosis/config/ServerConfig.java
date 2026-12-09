@@ -24,6 +24,9 @@ public final class ServerConfig {
     /** Server key: whether the orphan config files are deleted (default on). */
     public static final String PATCH_ORPHAN_CONFIGS_KEY = "patchOrphanConfigs";
 
+    /** Server key: the natural boss BP floor (default 500, issue #8). */
+    public static final String MIN_BOSS_POWER_KEY = "minBossPower";
+
     private static final ForgeConfigSpec.Builder SERVER =
             new ForgeConfigSpec.Builder();
 
@@ -65,6 +68,21 @@ public final class ServerConfig {
                             + "if they return. Off = leave the files.")
                     .define(PATCH_ORPHAN_CONFIGS_KEY, true);
 
+    /** The natural boss BP floor (default 500; 0 = gate off, issue #8). */
+    public static final ForgeConfigSpec.IntValue MIN_BOSS_POWER =
+            SERVER.comment("Issue #8 (owner ruling): natural DMZ/Sparking "
+                            + "bosses only form when the nearest player's "
+                            + "battle power reaches this - the freshness "
+                            + "floor (500 = raditz parity under shipped "
+                            + "stats, opening at ~108-113 stat points). "
+                            + "Vanilla Apotheosis bosses, spawners, "
+                            + "quests and commands are never gated. LORE "
+                            + "preset: 1500 (exact Raditz-PL parity once "
+                            + "W1's LORE stats land). 0 = gate off "
+                            + "(stock).")
+                    .defineInRange(MIN_BOSS_POWER_KEY, 500, 0,
+                            Integer.MAX_VALUE);
+
     public static final ForgeConfigSpec SPEC = SERVER.build();
 
     private ServerConfig() {
@@ -88,6 +106,11 @@ public final class ServerConfig {
     /** Whether the orphan configs are deleted right now. */
     public static boolean patchOrphanConfigs() {
         return PATCH_ORPHAN_CONFIGS.get();
+    }
+
+    /** The natural boss BP floor right now (0 = gate off, issue #8). */
+    public static int minBossPower() {
+        return MIN_BOSS_POWER.get();
     }
 }
 //?}

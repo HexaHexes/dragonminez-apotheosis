@@ -51,11 +51,23 @@ behind it.
 | `patchMode` | `always` | How the patcher runs (issue #14, same design as dragonminez-lore): `always` re-applies the corrections to the source mods' config files on every server start (idempotent, backup-first); `once` runs one full pass and then rewrites itself to `off` - re-set it to `once` to run again; `off` never touches the source configs. |
 | `patchStaleEnchantEntries` | `true` | Delete the 21 entries in `config/apotheosis/enchantments.cfg` that name uninstalled mods (`create`, `biomancy`, `supplementaries`, `mynethersdelight`, `tacz_eo`, `apotheosis_modern_ragnarok`). The other 79 entries - including the pack's tuned sweeping 8/3 - are never touched. Off = the stock file. |
 | `patchOrphanConfigs` | `true` | Delete `config/apothic_extensions-client.toml` and `config/apothic_filter_compat-common.toml` - no jar declares those mod ids and neither appears in the log. Each is backed up once before removal. Off = leave the files. |
+| `minBossPower` | `500` | Natural DMZ/Sparking bosses only form when the **nearest** player's battle power reaches this (issue #8's freshness floor: 500 = raditz parity under shipped stats, opening at ~108-113 stat points). Vanilla Apotheosis bosses, spawners, quests and commands are never gated. LORE preset: `1500` (exact Raditz-PL parity once W1's LORE stats land). `0` = gate off. |
 
 The patcher runs on every server start under `always` (after the source
 mods have written their configs), backed up before the first change to
 any file and byte-stable on the second pass - the same engine contract
 as the twin `dragonminez-lore` patcher.
+
+The boss gate rides a mixin on Apotheosis's natural-boss conversion
+(`BossEvents.naturalBosses`), injected right before the boss entity is
+created: cancelling aborts the whole conversion - no boss, no DENY on
+the original spawn, no cooldown - so the natural mob proceeds exactly as
+stock and the next eligible roll can succeed once the floor is cleared.
+The hook only ever sees natural/chunk-generation spawns (spawners,
+quests and commands never reach it), the **nearest** player within 64
+blocks decides, and a player without DMZ stats reads as BP 0 (gate
+closed). The frieza-tail weight balance stays the flagged follow-up,
+not this knob.
 
 ## Credits
 
