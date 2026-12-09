@@ -109,24 +109,25 @@ public final class ServerConfig {
                             + "the extracted file, stock behaviour.")
                     .define(EXTRACT_BOSS_DATAPACK_KEY, true);
 
-    /** Which base-stat table the writer applies (default DEFAULT). */
+    /** Which base-stat table the writer applies (default LORE). */
     public static final ForgeConfigSpec.ConfigValue<String>
             BOSS_STAT_VARIANT =
-            SERVER.comment("Issue #8 (owner ruling): DEFAULT reproduces "
-                            + "the absorbed Apothic Stats behaviour - the "
-                            + "23 classic TOML bases plus the approved "
-                            + "Sparking roster table below. LORE reads "
+            SERVER.comment("Issue #8 (owner ruling, flip directive after "
+                            + "the lore lookup API landed): LORE reads "
                             + "dragonminez-lore's canonical table through "
                             + "its lookup API and falls back to DEFAULT "
                             + "whenever the lore mod is absent or has no "
-                            + "value for a boss (day-one: LORE == DEFAULT "
-                            + "until W1 lands). The triples are "
-                            + "[health, melee, ki] base values written at "
-                            + "entity join under Apotheosis's rarity "
+                            + "value for a boss - the shipped stance now "
+                            + "that the table exists. DEFAULT reproduces "
+                            + "the absorbed Apothic Stats behaviour - the "
+                            + "23 classic TOML bases plus the approved "
+                            + "Sparking roster table below. The triples "
+                            + "are [health, melee, ki] base values written "
+                            + "at entity join under Apotheosis's rarity "
                             + "modifiers - with the #3 pins those steps "
                             + "are x1, so the triple is what you fight at "
                             + "every rarity.")
-                    .define(BOSS_STAT_VARIANT_KEY, "DEFAULT",
+                    .define(BOSS_STAT_VARIANT_KEY, "LORE",
                             value -> "DEFAULT".equals(value)
                                     || "LORE".equals(value));
 

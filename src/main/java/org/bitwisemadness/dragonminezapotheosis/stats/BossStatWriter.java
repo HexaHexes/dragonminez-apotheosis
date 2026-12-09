@@ -10,6 +10,7 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
@@ -51,6 +52,35 @@ public final class BossStatWriter {
     };
 
     private BossStatWriter() {
+    }
+
+    /**
+     * One-shot LORE-table probe at server start (the owner's flip
+     * directive): when the LORE variant is selected, verify the
+     * reflective lookup actually reaches dragonminez-lore's table and
+     * log the outcome - a silent reflection failure would otherwise
+     * fall back to DEFAULT with no trace while the pack believes it is
+     * fighting canonical numbers.
+     *
+     * @param event the server, fully started
+     */
+    @SubscribeEvent
+    public static void onServerStarted(ServerStartedEvent event) {
+        if (!"LORE".equals(ServerConfig.bossStatVariant())) {
+            return;
+        }
+        List<Double> sample = LoreBossStats.resolve(
+                "dragonminez:saga_raditz", null);
+        if (sample == null) {
+            DragonMineZApotheosis.LOGGER.warn("bossStatVariant=LORE but "
+                    + "the dragonminez-lore boss table is unavailable - "
+                    + "the DEFAULT fallback stays in effect");
+        } else {
+            DragonMineZApotheosis.LOGGER.info("bossStatVariant=LORE: the "
+                    + "dragonminez-lore boss table is live (raditz -> "
+                    + "{} / {} / {})", sample.get(0), sample.get(1),
+                    sample.get(2));
+        }
     }
 
     /**
