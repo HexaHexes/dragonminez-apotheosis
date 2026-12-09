@@ -1,12 +1,11 @@
 package org.bitwisemadness.dragonminezapotheosis.mixin;
 
 //? if forge || neoforge {
-import org.slf4j.Logger;
-import com.mojang.logging.LogUtils;
+import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The mixin-wiring spike (charter #2, plan prerequisite): a deliberate
@@ -14,32 +13,52 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * applies in a real boot - annotation processor, refmap, {@code
  * MixinConfigs} manifest on forge, {@code [[mixins]]} on NeoForge.
  *
- * <p>Target: Apotheosis's {@code BossRegistry.prepare} - the exact seam
- * dmzscaling's production mixin already uses successfully in this pack,
- * so it is proven mixin-able. The handler logs once and changes nothing;
- * once the real boss-layer work lands (#3), this class is replaced by the
- * roster filter.</p>
+ * <p>Target: Apotheosis's {@code BossRegistry.registerBuiltinCodecs} -
+ * a method the registry itself declares, so it carries the same name in
+ * dev and in the shipped (SRG) jar. The handler logs once and changes
+ * nothing; once the real boss-layer work lands (#3), this class is
+ * replaced by the roster filter.</p>
+ *
+ * <p>Seam note (found by the first production-pack boot): the original
+ * target, {@code prepare}, is inherited from vanilla's
+ * {@code PreparableReloadListener} - a mod class's override of a
+ * vanilla method is reobfuscated to the vanilla SRG name, and the
+ * annotation processor cannot map a bare {@code prepare} selector
+ * against an SRG'd compile classpath (no declared method to resolve an
+ * owner from). That combination only ever resolved in a dev boot, where
+ * names are not obfuscated. Rule for this repo: hook methods the foreign
+ * mod itself declares, with {@code remap = false}.</p>
+ *
+ * <p>Second production finding: {@code registerBuiltinCodecs} runs
+ * during {@code BossRegistry}'s <em>class initializer</em> (static
+ * {@code INSTANCE} construction), so <b>no</b> class-level logger of the
+ * target - not even Apotheosis's own {@code LOGGER} field, which the
+ * merged handler's name resolution hit - exists yet. The handler
+ * therefore creates its logger locally; a mixin-merged static field
+ * would initialize in an unspecified order relative to {@code <clinit>}
+ * and reproduce the NullPointerException.</p>
  */
 @Mixin(targets = "dev.shadowsoffire.apotheosis.adventure.boss.BossRegistry",
         remap = false)
 public abstract class BossRegistrySpike {
 
-    private static final Logger LOGGER = LogUtils.getLogger();
+    private BossRegistrySpike() {
+    }
 
     /**
-     * Fires when the boss registry finishes loading - proof of life.
-     * {@code prepare} returns a {@code CompletableFuture} (Placebo's
-     * {@code DynamicRegistry} inherits it from vanilla's
-     * {@code PreparableReloadListener}), so the handler must take a
-     * {@link CallbackInfoReturnable} - a plain {@code CallbackInfo} is a
-     * hard apply-time error.
+     * Fires when the registry registers its builtin codecs - proof of
+     * life at registry init. The logger is created per call: this runs
+     * inside the target's {@code <clinit>}, before any class-level
+     * logger field (target or mixin-merged) is initialized.
      *
      * @param callback the injection callback
      */
-    @Inject(method = "prepare", at = @At("RETURN"), remap = false)
-    private void dragonminezapotheosis$spike(CallbackInfoReturnable<?> callback) {
-        LOGGER.info("[dragonminez_apotheosis] mixin spike applied: "
-                + "BossRegistry.prepare hook is live");
+    @Inject(method = "registerBuiltinCodecs", at = @At("RETURN"),
+            remap = false)
+    private void dragonminezapotheosis$spike(CallbackInfo callback) {
+        LoggerFactory.getLogger("dragonminez_apotheosis").info(
+                "[dragonminez_apotheosis] mixin spike applied: "
+                        + "BossRegistry hook is live");
     }
 }
 //?}
