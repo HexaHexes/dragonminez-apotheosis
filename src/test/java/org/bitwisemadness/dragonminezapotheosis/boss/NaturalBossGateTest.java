@@ -56,5 +56,19 @@ class NaturalBossGateTest {
         assertEquals(0, ServerConfig.minBossPower(),
                 "0 disables the gate - the gate reads <= 0 as stock");
     }
+
+    @Test
+    void onlyNaturalAndChunkGenerationSpawnsAreGated() {
+        assertTrue(NaturalBossGate.gatesSpawnType("NATURAL"));
+        assertTrue(NaturalBossGate.gatesSpawnType("CHUNK_GENERATION"));
+        assertFalse(NaturalBossGate.gatesSpawnType("SPAWNER"),
+                "spawner conversions stay stock (ruling exemption)");
+        assertFalse(NaturalBossGate.gatesSpawnType("COMMAND"),
+                "the spawn_boss command stays ungated");
+        assertFalse(NaturalBossGate.gatesSpawnType("SPAWN_EGG"),
+                "admin egg spawns are not the natural roll");
+        assertFalse(NaturalBossGate.gatesSpawnType("EVENT"),
+                "plugin/summon events are not the natural roll");
+    }
 }
 //?}

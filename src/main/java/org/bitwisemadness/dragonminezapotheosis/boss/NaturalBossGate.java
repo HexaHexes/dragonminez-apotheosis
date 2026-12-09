@@ -17,9 +17,10 @@ import org.bitwisemadness.dragonminezapotheosis.config.ServerConfig;
  * only forms when the <em>nearest</em> player's live battle power
  * reaches {@code minBossPower}. Pure player threshold - no boss-side
  * number is compared; vanilla Apotheosis picks, spawner/quest/command
- * spawns and minibosses are outside this hook entirely (the conversion
- * path only runs for natural/chunk-generation spawns of the picked
- * entity).
+ * spawns and non-natural miniboss conversions are outside this hook
+ * entirely (the natural path only runs for natural/chunk-generation
+ * spawns of the picked entity, and the miniboss path is scoped to the
+ * same spawn types so the ruling's admin exemptions hold).
  *
  * <p>Battle power is the shared player helper: {@code BP = 1200 x
  * (raw/100)^1.2 x r} where raw is DMZ's {@code getBattlePowerExact}
@@ -83,6 +84,36 @@ public final class NaturalBossGate {
     /** The namespace predicate (unit-tested without registries). */
     static boolean isGatedNamespace(String namespace) {
         return GATED_NAMESPACES.contains(namespace);
+    }
+
+    /**
+     * The miniboss conversion's gate (issue #8): the same threshold as
+     * the natural roll, applied to natural/chunk-generation spawns
+     * only - the miniboss path has no spawn-type filter of its own, so
+     * this scope is what keeps spawner and command conversions stock
+     * (the ruling's admin exemptions).
+     *
+     * @param event the FinalizeSpawn Apotheosis may minibossify
+     * @return true when the conversion must be skipped
+     */
+    public static boolean shouldSkipMiniboss(
+            MobSpawnEvent.FinalizeSpawn event) {
+        if (!gatesSpawnType(event.getSpawnType().name())) {
+            return false;
+        }
+        return shouldSkip(event);
+    }
+
+    /**
+     * The spawn types the gate applies to - the same set the natural
+     * roll path scopes itself to (package-private for the unit suite).
+     *
+     * @param spawnType the spawn type's {@code Enum.name()}
+     * @return whether this spawn type is gated
+     */
+    static boolean gatesSpawnType(String spawnType) {
+        return "NATURAL".equals(spawnType)
+                || "CHUNK_GENERATION".equals(spawnType);
     }
 
     /**
