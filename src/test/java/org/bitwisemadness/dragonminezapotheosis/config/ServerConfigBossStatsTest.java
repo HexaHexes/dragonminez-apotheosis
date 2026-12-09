@@ -57,10 +57,10 @@ class ServerConfigBossStatsTest {
     }
 
     @Test
-    void theVariantDefaultsToDefaultAndUnknownIdsReadNull() {
+    void theVariantDefaultsToLoreAndUnknownIdsReadNull() {
         loadEmptyConfig();
-        assertEquals("DEFAULT", ServerConfig.bossStatVariant(),
-                "day-one default (LORE falls back to it anyway)");
+        assertEquals("LORE", ServerConfig.bossStatVariant(),
+                "the flipped stance (the lore table ships as of alpha.28)");
         assertEquals(List.of(225.0, 11.0, 20.0),
                 ServerConfig.bossStat("dragonminez:saga_raditz"),
                 "registered ids read from the live config");
