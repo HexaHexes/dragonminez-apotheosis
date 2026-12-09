@@ -52,6 +52,8 @@ behind it.
 | `patchStaleEnchantEntries` | `true` | Delete the 21 entries in `config/apotheosis/enchantments.cfg` that name uninstalled mods (`create`, `biomancy`, `supplementaries`, `mynethersdelight`, `tacz_eo`, `apotheosis_modern_ragnarok`). The other 79 entries - including the pack's tuned sweeping 8/3 - are never touched. Off = the stock file. |
 | `patchOrphanConfigs` | `true` | Delete `config/apothic_extensions-client.toml` and `config/apothic_filter_compat-common.toml` - no jar declares those mod ids and neither appears in the log. Each is backed up once before removal. Off = leave the files. |
 | `minBossPower` | `500` | Natural DMZ/Sparking boss rolls and natural miniboss conversions only proceed when the **nearest** player's battle power reaches this (issue #8's freshness floor: 500 = raditz parity under shipped stats, opening at ~108-113 stat points). Vanilla Apotheosis bosses, spawners, quests and commands are never gated. LORE preset: `1500` (exact Raditz-PL parity once W1's LORE stats land). `0` = gate off. |
+| `extractBossDatapack` | `true` | Copy the boss datapack zip from this jar to `<world>/datapacks` on server start (issues #3/#9): the rarity pins and the 32-id Sparking roster load as a world-level pack that deterministically overrides same-path files any mod jar ships. First boot writes it; the pack loads from the next restart on (1.20.1 reads datapacks while creating the world stem). Off = removes the extracted file, stock behaviour. |
+| `bossStatVariant` | `DEFAULT` | Which base-stat table the join-time writer applies (issue #8): `DEFAULT` = the absorbed 23 Apothic Stats TOML bases + the approved Sparking roster; `LORE` = dragonminez-lore's canonical table through its lookup API, falling back to `DEFAULT` whenever the lore mod is absent or has no value (day-one: LORE == DEFAULT until W1 lands). The per-boss `[health, melee, ki]` triples live under `bossStats.<id>` in the same file. |
 
 The patcher runs on every server start under `always` (after the source
 mods have written their configs), backed up before the first change to
@@ -69,6 +71,19 @@ is scoped to the same spawn types so spawner/command conversions stay
 stock; the **nearest** player within 64 blocks decides, and a player
 without DMZ stats reads as BP 0 (gate closed). The frieza-tail weight
 balance stays the flagged follow-up, not this knob.
+
+The boss layer ships as its own datapack: the `bossPackZip` task builds
+`src/bosspack` into the jar and the extractor copies it out per
+`extractBossDatapack`. It carries 49 classic entries (`dmz/` and
+`dmz_extra/`, re-authored from the absorbed jars with health/attack/ki
+rarity steps zeroed per #3 - so the base table is what you fight at
+every rarity - while speed, knockback, effects and enchantments stay as
+the boss-feel layer) and the 32 approved `dmzsparking:` roster files in
+the apothicdmz style (#9). Base stats land at entity join through
+`BossStatWriter` at `HIGHEST` (the absorbed apothicdmz pass:
+Apotheosis present, server side, not a DMZ quest copy, one-shot guard
+tag), with `bossStatVariant` selecting the table; rarity modifiers
+compose on top, and with the pins they are x1.
 
 ## Credits
 

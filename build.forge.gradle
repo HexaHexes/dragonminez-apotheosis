@@ -96,6 +96,25 @@ def generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 }
 sourceSets.main.resources.srcDir generateModMetadata
 
+// The boss datapack ships as a ZIP inside the jar with its own datapack
+// id, so /datapack disable can take it down alone (mod resources cannot be
+// disabled individually); a world-level pack also deterministically
+// overrides same-path files from any mod jar (the #3 rarity pins must
+// beat the source jars if they ever return). Built from src/bosspack so
+// the JSON sources stay reviewable instead of committing a binary; the
+// extractor copies it to <world>/datapacks on start.
+def bossPackZip = tasks.register('bossPackZip', Zip) {
+    from rootProject.file('src/bosspack')
+    archiveFileName = 'dragonminez_apotheosis_datapack.zip'
+    destinationDirectory = layout.buildDirectory.dir('bosspack')
+}
+
+processResources {
+    from(bossPackZip) {
+        into 'bosspack'
+    }
+}
+
 repositories {
     mavenCentral()
     // Modrinth Maven - Apotheosis, DragonMine Z and the DMZ graph are
