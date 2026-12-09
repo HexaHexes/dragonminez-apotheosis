@@ -40,10 +40,22 @@ provides it.
 
 ## Configuration
 
-Everything will live in one file, `dragonminez_apotheosis-server.toml` (a
-SERVER config, so it travels with the world save): a switch per feature
-group plus the values each group applies. Details grow with the
-implementation and are documented here as they land.
+Everything lives in one file, `dragonminez_apotheosis-server.toml` (a
+SERVER config, so it travels with the world save): the master switch
+below sits first, then one switch per correction category. Every knob
+starts at its shipped stance, and no value is applied without a setting
+behind it.
+
+| Knob | Default | Meaning |
+| --- | --- | --- |
+| `patchMode` | `always` | How the patcher runs (issue #14, same design as dragonminez-lore): `always` re-applies the corrections to the source mods' config files on every server start (idempotent, backup-first); `once` runs one full pass and then rewrites itself to `off` - re-set it to `once` to run again; `off` never touches the source configs. |
+| `patchStaleEnchantEntries` | `true` | Delete the 21 entries in `config/apotheosis/enchantments.cfg` that name uninstalled mods (`create`, `biomancy`, `supplementaries`, `mynethersdelight`, `tacz_eo`, `apotheosis_modern_ragnarok`). The other 79 entries - including the pack's tuned sweeping 8/3 - are never touched. Off = the stock file. |
+| `patchOrphanConfigs` | `true` | Delete `config/apothic_extensions-client.toml` and `config/apothic_filter_compat-common.toml` - no jar declares those mod ids and neither appears in the log. Each is backed up once before removal. Off = leave the files. |
+
+The patcher runs on every server start under `always` (after the source
+mods have written their configs), backed up before the first change to
+any file and byte-stable on the second pass - the same engine contract
+as the twin `dragonminez-lore` patcher.
 
 ## Credits
 
