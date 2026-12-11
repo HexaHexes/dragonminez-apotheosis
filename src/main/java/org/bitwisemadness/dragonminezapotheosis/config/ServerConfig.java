@@ -397,9 +397,15 @@ public final class ServerConfig {
         return table;
     }
 
+    /**
+     * One canonical row: the absorbed triple plus the armor axis at
+     * -1.0 (entity default - the row shape the mirror writes, so the
+     * spec default and the shipped file agree and correct() never
+     * shrinks a 6-element row back to a triple).
+     */
     private static List<Double> triple(double health, double melee,
             double ki) {
-        return List.of(health, melee, ki);
+        return List.of(health, melee, ki, -1.0D, -1.0D, -1.0D);
     }
 
     /** The patcher's run mode right now (live read, default always). */
