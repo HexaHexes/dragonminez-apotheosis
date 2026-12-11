@@ -51,7 +51,16 @@ behind it.
 | `patchMode` | `always` | How the patcher runs (issue #14, same design as dragonminez-lore): `always` re-applies the corrections to the source mods' config files on every server start (idempotent, backup-first); `once` runs one full pass and then rewrites itself to `off` - re-set it to `once` to run again; `off` never touches the source configs. |
 | `patchStaleEnchantEntries` | `true` | Delete the 21 entries in `config/apotheosis/enchantments.cfg` that name uninstalled mods (`create`, `biomancy`, `supplementaries`, `mynethersdelight`, `tacz_eo`, `apotheosis_modern_ragnarok`). The other 79 entries - including the pack's tuned sweeping 8/3 - are never touched. Off = the stock file. |
 | `patchOrphanConfigs` | `true` | Delete `config/apothic_extensions-client.toml` and `config/apothic_filter_compat-common.toml` - no jar declares those mod ids and neither appears in the log. Each is backed up once before removal. Off = leave the files. |
-| `minBossPower` | `500` | Natural DMZ/Sparking boss rolls and natural miniboss conversions only proceed when the **nearest** player's battle power reaches this (issue #8's freshness floor: 500 = raditz parity under shipped stats, opening at ~108-113 stat points). Vanilla Apotheosis bosses, spawners, quests and commands are never gated. LORE preset: `1500` (exact Raditz-PL parity once W1's LORE stats land). `0` = gate off. |
+| `bossGateRatio` | `0.5` | Per-boss freshness gate (apotheosis#3 Q3, option A): natural DMZ/Sparking boss rolls and natural miniboss conversions only proceed when the **nearest** player's battle power reaches this fraction of the boss's own canonical PL — weak bosses open early, Beerus-tier stays gated to endgame; `0.5` on Raditz (PL 1500) reproduces the old flat `minBossPower = 500`. Ids with no canonical PL are never gated; `0` = gate off. |
+| `restrictBossesToDmz` | `true` | Absorbed roster filter, re-homed (apotheosis#3 Q4): removes non-allowed Apotheosis bosses (vanilla zombies, skeletons, vindicators, witches, blazes, endermen, …) from conversion — only `allowedBossNamespaces` (and the preserved dimensions) become bosses. |
+| `allowedBossNamespaces` | `["dragonminez", "dmzultra", "dmzrevamp", "dmzsparking"]` | Entity namespaces always kept as bosses and minibosses when `restrictBossesToDmz` is on (absorbed default). |
+| `keepTwilightForestBosses` | `true` | Preserve the native bosses of `preservedBossDimensions` (absorbed default). |
+| `preservedBossDimensions` | `["twilightforest:twilight_forest"]` | Dimension ids whose native bosses survive the roster filter (absorbed default). |
+| `disableVanillaApotheosisMinibosses` | `true` | Block non-DMZ Apotheosis minibosses (Craig, Undead Knight, Honeyed Archer, Fast Enderman, Withering Archer) outside the preserved dimensions, on the miniboss path (absorbed default). |
+| `enableExtraDmzOverworldBosses` | `true` | The 10 bundled overworld extra bosses: Bandit, Red Ribbon Soldier, Robots 1-3, Evil Clones ×5 (absorbed default). |
+| `enableExtraDmzNamekBosses` | `true` | The 8 bundled Namek extra bosses in `dragonminez:namek` (absorbed default). |
+| `enableExtraDmzNetherAndDemonBosses` | `true` | The 4 bundled Nether/Demon extra bosses (absorbed default). |
+| `enableExtraDmzEndAndOtherworldBosses` | `true` | The 4 bundled End/Otherworld extra bosses (absorbed default). |
 | `extractBossDatapack` | `true` | Copy the boss datapack zip from this jar to `<world>/datapacks` on server start (issues #3/#9): the rarity pins and the 32-id Sparking roster load as a world-level pack that deterministically overrides same-path files any mod jar ships. First boot writes it; the pack loads from the next restart on (1.20.1 reads datapacks while creating the world stem). Off = removes the extracted file, stock behaviour. |
 | `bossStatVariant` | `LORE` | Which base-stat table the join-time writer applies (issue #8, flipped to LORE once the lore lookup API shipped): `LORE` = dragonminez-lore's canonical table through its lookup API, falling back to `DEFAULT` whenever the lore mod is absent or has no value for a boss; `DEFAULT` = the absorbed 23 Apothic Stats TOML bases + the approved Sparking roster. The per-boss `[health, melee, ki]` triples live under `bossStats.<id>` in the same file. |
 
@@ -64,13 +73,16 @@ The boss gate rides a mixin on Apotheosis's two conversion paths
 (`BossEvents.naturalBosses` and `BossEvents.minibosses`), injected at
 HEAD: cancelling aborts the whole conversion - no boss, no DENY on
 the original spawn, no cooldown - so the natural mob proceeds exactly as
-stock and the next eligible roll can succeed once the floor is cleared.
-The natural path only ever sees natural/chunk-generation spawns
+stock and the next eligible roll can succeed once the gate opens. The
+natural path only ever sees natural/chunk-generation spawns
 (spawners, quests and commands never reach it), and the miniboss path
 is scoped to the same spawn types so spawner/command conversions stay
 stock; the **nearest** player within 64 blocks decides, and a player
-without DMZ stats reads as BP 0 (gate closed). The frieza-tail weight
-balance stays the flagged follow-up, not this knob.
+without DMZ stats reads as BP 0 (gate closed). The gate reads the
+boss's own canonical PL (`bossGateRatio`), and the re-homed roster
+filter and the four extra-boss group toggles decide *which* ids may
+convert at all. The frieza-tail weight balance stays the flagged
+follow-up, not this knob.
 
 The boss layer ships as its own datapack: the `bossPackZip` task builds
 `src/bosspack` into the jar and the extractor copies it out per
@@ -84,6 +96,10 @@ the apothicdmz style (#9). Base stats land at entity join through
 Apotheosis present, server side, not a DMZ quest copy, one-shot guard
 tag), with `bossStatVariant` selecting the table; rarity modifiers
 compose on top, and with the pins they are x1.
+
+### The stat layering (apotheosis#3, decision 3)
+
+**Base (the lore table) → rarity steps/affixes (the boss-feel layer, HP/ATK/KI pinned x1) → final.** There is no global multiplier layer: `apotheosis_balance` is removed (owner ruling — the pack rebalances affixes and gems itself; all 61 of its attribute keys and 4 globals were 1.0, so the removal is numerically a no-op). The `bossStats` table is the **generated mirror** of the LORE source: `BossStatWriter.mirrorDefaultTable` regenerates every spec row at server start under `patchMode != off`, so `DEFAULT == LORE` byte-for-byte, and the second boot writes nothing. The table carries the canonical armor/toughness/speed axis at `-1.0` (entity default — no canon armor numbers exist, so none are invented; rarity armor steps remain part of the feel layer). Acceptance is split by classpath: the structural test here pins the roster (81 bosspack ids), the rarity pins and the mirror's shape; value equality with the live lore table is pinned on that side (`BossStatLookupTest`) and proven in production by the mirror's own boot log.
 
 ## Credits
 

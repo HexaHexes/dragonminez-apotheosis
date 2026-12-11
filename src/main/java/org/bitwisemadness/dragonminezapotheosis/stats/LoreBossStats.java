@@ -15,7 +15,7 @@ import net.minecraftforge.fml.ModList;
  * .BossStatLookup#statFor(String) -> double[3] or null} - health,
  * melee, ki; null means no value and the caller keeps DEFAULT.
  */
-final class LoreBossStats {
+public final class LoreBossStats {
 
     private static final String LOOKUP_CLASS =
             "org.bitwisemadness.dragonminezlore.api.BossStatLookup";
@@ -50,6 +50,28 @@ final class LoreBossStats {
             Method method = lookup.getMethod(LOOKUP_METHOD, String.class);
             Object value = method.invoke(null, id);
             return value instanceof double[] triple ? triple : null;
+        } catch (ReflectiveOperationException | RuntimeException failure) {
+            return null;
+        }
+    }
+
+    /**
+     * The canonical power level for a boss id (the gate's per-boss
+     * input, apotheosis#3 Q3), or null when the lore table cannot
+     * serve it - same soft-probe rules as {@link #lookup}.
+     *
+     * @param id the boss entity id
+     * @return the canonical PL, or null
+     */
+    public static Double powerLevel(String id) {
+        try {
+            if (!ModList.get().isLoaded("dragonminez_lore")) {
+                return null;
+            }
+            Class<?> lookup = Class.forName(LOOKUP_CLASS);
+            Method method = lookup.getMethod("powerLevelFor", String.class);
+            Object value = method.invoke(null, id);
+            return value instanceof Double powerLevel ? powerLevel : null;
         } catch (ReflectiveOperationException | RuntimeException failure) {
             return null;
         }

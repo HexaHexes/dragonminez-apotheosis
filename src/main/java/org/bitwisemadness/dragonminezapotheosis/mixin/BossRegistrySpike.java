@@ -37,6 +37,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * therefore creates its logger locally; a mixin-merged static field
  * would initialize in an unspecified order relative to {@code <clinit>}
  * and reproduce the NullPointerException.</p>
+ *
+ * <p>Update (apotheosis#3): the roster filter this note promised is
+ * homed in {@code NaturalBossGate} (conversion-time, config safely
+ * loaded) rather than in this class-initializer seam - this spike
+ * stays the wiring proof it was.</p>
  */
 @Mixin(targets = "dev.shadowsoffire.apotheosis.adventure.boss.BossRegistry",
         remap = false)
