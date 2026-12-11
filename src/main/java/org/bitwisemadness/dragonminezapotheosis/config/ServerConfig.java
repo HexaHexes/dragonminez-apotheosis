@@ -28,8 +28,44 @@ public final class ServerConfig {
     /** Server key: whether the orphan config files are deleted (default on). */
     public static final String PATCH_ORPHAN_CONFIGS_KEY = "patchOrphanConfigs";
 
-    /** Server key: the natural boss BP floor (default 500, issue #8). */
-    public static final String MIN_BOSS_POWER_KEY = "minBossPower";
+    /** Server key: the per-boss PL gate ratio (default 0.5, apotheosis#3 Q3). */
+    public static final String BOSS_GATE_RATIO_KEY = "bossGateRatio";
+
+    /** Server key: restrict Apotheosis bosses to the allowed namespaces (default on). */
+    public static final String RESTRICT_BOSSES_TO_DMZ_KEY =
+            "restrictBossesToDmz";
+
+    /** Server key: namespaces always kept as bosses/minibosses. */
+    public static final String ALLOWED_BOSS_NAMESPACES_KEY =
+            "allowedBossNamespaces";
+
+    /** Server key: keep the preserved dimensions' native bosses (default on). */
+    public static final String KEEP_TWILIGHT_FOREST_BOSSES_KEY =
+            "keepTwilightForestBosses";
+
+    /** Server key: dimensions whose native bosses are preserved. */
+    public static final String PRESERVED_BOSS_DIMENSIONS_KEY =
+            "preservedBossDimensions";
+
+    /** Server key: block non-DMZ Apotheosis minibosses (default on). */
+    public static final String DISABLE_VANILLA_APOTHEOSIS_MINIBOSSES_KEY =
+            "disableVanillaApotheosisMinibosses";
+
+    /** Server key: the 10 bundled overworld extra bosses (default on). */
+    public static final String ENABLE_EXTRA_DMZ_OVERWORLD_BOSSES_KEY =
+            "enableExtraDmzOverworldBosses";
+
+    /** Server key: the 8 bundled Namek extra bosses (default on). */
+    public static final String ENABLE_EXTRA_DMZ_NAMEK_BOSSES_KEY =
+            "enableExtraDmzNamekBosses";
+
+    /** Server key: the 4 bundled Nether/Demon extra bosses (default on). */
+    public static final String ENABLE_EXTRA_DMZ_NETHER_AND_DEMON_BOSSES_KEY =
+            "enableExtraDmzNetherAndDemonBosses";
+
+    /** Server key: the 4 bundled End/Otherworld extra bosses (default on). */
+    public static final String ENABLE_EXTRA_DMZ_END_AND_OTHERWORLD_BOSSES_KEY =
+            "enableExtraDmzEndAndOtherworldBosses";
 
     /** Server key: whether the boss datapack is extracted (default on). */
     public static final String EXTRACT_BOSS_DATAPACK_KEY =
@@ -79,20 +115,116 @@ public final class ServerConfig {
                             + "if they return. Off = leave the files.")
                     .define(PATCH_ORPHAN_CONFIGS_KEY, true);
 
-    /** The natural boss BP floor (default 500; 0 = gate off, issue #8). */
-    public static final ForgeConfigSpec.IntValue MIN_BOSS_POWER =
-            SERVER.comment("Issue #8 (owner ruling): natural DMZ/Sparking "
-                            + "bosses only form when the nearest player's "
-                            + "battle power reaches this - the freshness "
-                            + "floor (500 = raditz parity under shipped "
-                            + "stats, opening at ~108-113 stat points). "
-                            + "Vanilla Apotheosis bosses, spawners, "
-                            + "quests and commands are never gated. LORE "
-                            + "preset: 1500 (exact Raditz-PL parity once "
-                            + "W1's LORE stats land). 0 = gate off "
-                            + "(stock).")
-                    .defineInRange(MIN_BOSS_POWER_KEY, 500, 0,
-                            Integer.MAX_VALUE);
+    /** The per-boss PL gate ratio (default 0.5; 0 = off, apotheosis#3 Q3). */
+    public static final ForgeConfigSpec.DoubleValue BOSS_GATE_RATIO =
+            SERVER.comment("Owner ruling (apotheosis#3 Q3, option A): a "
+                            + "natural DMZ/Sparking boss only forms when "
+                            + "the nearest player's battle power reaches "
+                            + "this fraction of the boss's own canonical "
+                            + "PL - per-boss by construction (weak bosses "
+                            + "open early, Beerus-tier stays gated to "
+                            + "endgame). 0.5 = bosses up to ~2x your BP; "
+                            + "0.5 on Raditz (PL 1500) reproduces the old "
+                            + "flat 500 floor. 0 = gate off (stock). "
+                            + "Ids with no canonical PL are never gated.")
+                    .defineInRange(BOSS_GATE_RATIO_KEY, 0.5D, 0.0D, 1.0D);
+
+    /** The absorbed roster filter: restrict bosses to allowed namespaces (default on). */
+    public static final ForgeConfigSpec.ConfigValue<Boolean>
+            RESTRICT_BOSSES_TO_DMZ =
+            SERVER.comment("Re-homed absorbed roster filter (apotheosis#3 "
+                            + "Q4): when true, removes non-allowed "
+                            + "Apotheosis bosses (vanilla zombies, "
+                            + "skeletons, vindicators, witches, blazes, "
+                            + "endermen, etc.) from conversion - only "
+                            + "allowedBossNamespaces (and preserved "
+                            + "dimensions) become bosses.")
+                    .define(RESTRICT_BOSSES_TO_DMZ_KEY, true);
+
+    /** Namespaces always kept as bosses/minibosses (absorbed default). */
+    public static final ForgeConfigSpec.ConfigValue<
+            java.util.List<? extends String>> ALLOWED_BOSS_NAMESPACES =
+            SERVER.comment("Entity namespaces always kept as Apotheosis "
+                            + "bosses and minibosses when "
+                            + "restrictBossesToDmz is true (absorbed "
+                            + "default).")
+                    .defineList(ALLOWED_BOSS_NAMESPACES_KEY,
+                            java.util.List.of("dragonminez", "dmzultra",
+                                    "dmzrevamp", "dmzsparking"),
+                            value -> value instanceof String);
+
+    /** Keep the preserved dimensions' native bosses (absorbed default on). */
+    public static final ForgeConfigSpec.ConfigValue<Boolean>
+            KEEP_TWILIGHT_FOREST_BOSSES =
+            SERVER.comment("When true, preserves dimension-specific "
+                            + "Apotheosis bosses inside "
+                            + "preservedBossDimensions (absorbed "
+                            + "default).")
+                    .define(KEEP_TWILIGHT_FOREST_BOSSES_KEY, true);
+
+    /** Dimensions whose native bosses are preserved (absorbed default). */
+    public static final ForgeConfigSpec.ConfigValue<
+            java.util.List<? extends String>> PRESERVED_BOSS_DIMENSIONS =
+            SERVER.comment("Dimension IDs whose native Apotheosis bosses "
+                            + "and minibosses are preserved when "
+                            + "keepTwilightForestBosses is true "
+                            + "(absorbed default).")
+                    .defineList(PRESERVED_BOSS_DIMENSIONS_KEY,
+                            java.util.List.of(
+                                    "twilightforest:twilight_forest"),
+                            value -> value instanceof String);
+
+    /** Block non-DMZ Apotheosis minibosses (absorbed default on). */
+    public static final ForgeConfigSpec.ConfigValue<Boolean>
+            DISABLE_VANILLA_APOTHEOSIS_MINIBOSSES =
+            SERVER.comment("When true, prevents non-DMZ Apotheosis "
+                            + "minibosses (Craig, Undead Knight, Honeyed "
+                            + "Archer, Fast Enderman, Withering Archer) "
+                            + "from loading or spawning outside "
+                            + "preservedBossDimensions (absorbed "
+                            + "default).")
+                    .define(DISABLE_VANILLA_APOTHEOSIS_MINIBOSSES_KEY,
+                            true);
+
+    /** The 10 bundled overworld extra bosses (absorbed default on). */
+    public static final ForgeConfigSpec.ConfigValue<Boolean>
+            ENABLE_EXTRA_DMZ_OVERWORLD_BOSSES =
+            SERVER.comment("When true, enables the 10 bundled Dragon Mine "
+                            + "Z Overworld Apotheosis bosses (Bandit, Red "
+                            + "Ribbon Soldier, Robots 1-3, Evil Clones "
+                            + "Goku/Krillin/Nappa/Piccolo/Vegeta) "
+                            + "(absorbed default).")
+                    .define(ENABLE_EXTRA_DMZ_OVERWORLD_BOSSES_KEY, true);
+
+    /** The 8 bundled Namek extra bosses (absorbed default on). */
+    public static final ForgeConfigSpec.ConfigValue<Boolean>
+            ENABLE_EXTRA_DMZ_NAMEK_BOSSES =
+            SERVER.comment("When true, enables the 8 bundled Dragon Mine Z "
+                            + "Namek Apotheosis bosses in "
+                            + "dragonminez:namek (absorbed default).")
+                    .define(ENABLE_EXTRA_DMZ_NAMEK_BOSSES_KEY, true);
+
+    /** The 4 bundled Nether/Demon extra bosses (absorbed default on). */
+    public static final ForgeConfigSpec.ConfigValue<Boolean>
+            ENABLE_EXTRA_DMZ_NETHER_AND_DEMON_BOSSES =
+            SERVER.comment("When true, enables the 4 bundled Dragon Mine Z "
+                            + "Nether & Demon Realm Apotheosis bosses in "
+                            + "minecraft:the_nether and "
+                            + "dragonminez:demon_realm (absorbed "
+                            + "default).")
+                    .define(ENABLE_EXTRA_DMZ_NETHER_AND_DEMON_BOSSES_KEY,
+                            true);
+
+    /** The 4 bundled End/Otherworld extra bosses (absorbed default on). */
+    public static final ForgeConfigSpec.ConfigValue<Boolean>
+            ENABLE_EXTRA_DMZ_END_AND_OTHERWORLD_BOSSES =
+            SERVER.comment("When true, enables the 4 bundled Dragon Mine Z "
+                            + "End & Otherworld Apotheosis bosses in "
+                            + "minecraft:the_end and "
+                            + "dragonminez:otherworld (absorbed "
+                            + "default).")
+                    .define(ENABLE_EXTRA_DMZ_END_AND_OTHERWORLD_BOSSES_KEY,
+                            true);
 
     /** Whether the boss datapack is extracted (default on, issues #3/#9). */
     public static final ForgeConfigSpec.ConfigValue<Boolean>
@@ -290,9 +422,54 @@ public final class ServerConfig {
         return PATCH_ORPHAN_CONFIGS.get();
     }
 
-    /** The natural boss BP floor right now (0 = gate off, issue #8). */
-    public static int minBossPower() {
-        return MIN_BOSS_POWER.get();
+    /** The per-boss PL gate ratio right now (0 = off, apotheosis#3 Q3). */
+    public static double bossGateRatio() {
+        return BOSS_GATE_RATIO.get();
+    }
+
+    /** Whether the roster filter is on right now (absorbed re-home). */
+    public static boolean restrictBossesToDmz() {
+        return RESTRICT_BOSSES_TO_DMZ.get();
+    }
+
+    /** The namespaces always kept as bosses right now. */
+    public static java.util.List<? extends String> allowedBossNamespaces() {
+        return ALLOWED_BOSS_NAMESPACES.get();
+    }
+
+    /** Whether preserved dimensions keep their native bosses right now. */
+    public static boolean keepTwilightForestBosses() {
+        return KEEP_TWILIGHT_FOREST_BOSSES.get();
+    }
+
+    /** The preserved dimension ids right now. */
+    public static java.util.List<? extends String> preservedBossDimensions() {
+        return PRESERVED_BOSS_DIMENSIONS.get();
+    }
+
+    /** Whether non-DMZ Apotheosis minibosses are blocked right now. */
+    public static boolean disableVanillaApotheosisMinibosses() {
+        return DISABLE_VANILLA_APOTHEOSIS_MINIBOSSES.get();
+    }
+
+    /** Whether the 10 overworld extra bosses are on right now. */
+    public static boolean enableExtraDmzOverworldBosses() {
+        return ENABLE_EXTRA_DMZ_OVERWORLD_BOSSES.get();
+    }
+
+    /** Whether the 8 Namek extra bosses are on right now. */
+    public static boolean enableExtraDmzNamekBosses() {
+        return ENABLE_EXTRA_DMZ_NAMEK_BOSSES.get();
+    }
+
+    /** Whether the 4 Nether/Demon extra bosses are on right now. */
+    public static boolean enableExtraDmzNetherAndDemonBosses() {
+        return ENABLE_EXTRA_DMZ_NETHER_AND_DEMON_BOSSES.get();
+    }
+
+    /** Whether the 4 End/Otherworld extra bosses are on right now. */
+    public static boolean enableExtraDmzEndAndOtherworldBosses() {
+        return ENABLE_EXTRA_DMZ_END_AND_OTHERWORLD_BOSSES.get();
     }
 
     /** Whether the boss datapack is extracted right now (issues #3/#9). */
@@ -316,6 +493,31 @@ public final class ServerConfig {
         ForgeConfigSpec.ConfigValue<List<Double>> value =
                 BOSS_STAT_VALUES.get(id);
         return value == null ? null : value.get();
+    }
+
+    /** The ids the live spec table carries (the mirror's row set). */
+    public static java.util.Set<String> bossStatIds() {
+        return BOSS_STAT_VALUES.keySet();
+    }
+
+    /**
+     * The mirror's write (apotheosis#3 decision 1): set a table row
+     * when it differs from the target - a no-op (and no save) when it
+     * already matches, so the second boot is byte-quiet.
+     *
+     * @param id     the boss entity id
+     * @param target the row to write (3- or 6-element)
+     * @return whether the row changed
+     */
+    public static boolean setBossStatIfDifferent(String id,
+            List<Double> target) {
+        ForgeConfigSpec.ConfigValue<List<Double>> value =
+                BOSS_STAT_VALUES.get(id);
+        if (value == null || value.get().equals(target)) {
+            return false;
+        }
+        value.set(target);
+        return true;
     }
 }
 //?}

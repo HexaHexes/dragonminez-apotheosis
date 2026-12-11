@@ -16,6 +16,7 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import org.bitwisemadness.dragonminezapotheosis.DragonMineZApotheosis;
+import org.bitwisemadness.dragonminezapotheosis.config.PatchMode;
 import org.bitwisemadness.dragonminezapotheosis.config.ServerConfig;
 
 /**
@@ -80,7 +81,44 @@ public final class BossStatWriter {
                     + "dragonminez-lore boss table is live (raditz -> "
                     + "{} / {} / {})", sample.get(0), sample.get(1),
                     sample.get(2));
+            if (!PatchMode.OFF.equals(ServerConfig.patchMode())) {
+                int changed = mirrorDefaultTable(
+                        id -> LoreBossStats.resolve(id, null));
+                if (changed > 0) {
+                    DragonMineZApotheosis.LOGGER.info("boss table mirror: "
+                            + "{} DEFAULT rows regenerated from the LORE "
+                            + "source (DEFAULT == LORE)", changed);
+                }
+            }
         }
+    }
+
+    /**
+     * The DEFAULT-table mirror (apotheosis#3 decision 1): every row the
+     * spec carries regenerates from the LORE source - {@code [h, m, k]}
+     * plus the armor axis at -1.0 (entity default; no canon armor
+     * numbers exist, so nothing is invented). Ids the source cannot
+     * serve are left untouched, and a row that already matches is never
+     * set - the second boot writes nothing (byte-quiet).
+     *
+     * @param source the LORE triple per id (null = cannot serve)
+     * @return how many rows changed
+     */
+    static int mirrorDefaultTable(
+            java.util.function.Function<String, List<Double>> source) {
+        int changed = 0;
+        for (String id : ServerConfig.bossStatIds()) {
+            List<Double> lore = source.apply(id);
+            if (lore == null || lore.size() < 3) {
+                continue;
+            }
+            List<Double> target = List.of(lore.get(0), lore.get(1),
+                    lore.get(2), -1.0D, -1.0D, -1.0D);
+            if (ServerConfig.setBossStatIfDifferent(id, target)) {
+                changed++;
+            }
+        }
+        return changed;
     }
 
     /**
@@ -106,12 +144,15 @@ public final class BossStatWriter {
         }
         String id = EntityType.getKey(living.getType()).toString();
         List<Double> fallback = ServerConfig.bossStat(id);
-        if (fallback == null) {
-            return;
-        }
+        // LORE first: the canonical table serves ids the spec table
+        // has no row for (the 26 dmz_extra bosses - apotheosis#3),
+        // falling back to the spec row when the lookup cannot.
         List<Double> stats = "LORE".equals(ServerConfig.bossStatVariant())
                 ? LoreBossStats.resolve(id, fallback)
                 : fallback;
+        if (stats == null) {
+            return;
+        }
         apply(living, stats);
         persistent.putBoolean(STATS_SET_TAG, true);
     }
@@ -132,12 +173,38 @@ public final class BossStatWriter {
         return false;
     }
 
-    /** The triple, base-replaced; health is re-centred after the swap. */
+    /**
+     * The base triple, base-replaced; health is re-centred after the
+     * swap. Rows carrying the canonical table's armor axis (element 3+
+     *, -1 = entity default) write armor/toughness/speed too - the
+     * owner's "armor part of the canonical table" ruling; a 3-element
+     * row or -1 leaves those attributes alone (no canon armor numbers
+     * exist, so nothing is invented).
+     *
+     * @param living the boss entity
+     * @param stats  [health, melee, ki] or [health, melee, ki, armor,
+     *               toughness, speed]
+     */
     private static void apply(LivingEntity living, List<Double> stats) {
         setBase(living, Attributes.MAX_HEALTH, stats.get(0));
         living.setHealth(living.getMaxHealth());
         setBase(living, Attributes.ATTACK_DAMAGE, stats.get(1));
         setBase(living, EntityAttributes.KI_BLAST_DAMAGE.get(), stats.get(2));
+        if (stats.size() >= 6) {
+            setBaseIfPresent(living, Attributes.ARMOR, stats.get(3));
+            setBaseIfPresent(living, Attributes.ARMOR_TOUGHNESS,
+                    stats.get(4));
+            setBaseIfPresent(living, Attributes.MOVEMENT_SPEED,
+                    stats.get(5));
+        }
+    }
+
+    /** One armor-axis base - skipped on -1 (entity default). */
+    private static void setBaseIfPresent(LivingEntity living,
+            Attribute attribute, double value) {
+        if (value >= 0.0D) {
+            setBase(living, attribute, value);
+        }
     }
 
     /** One attribute base - skipped when the entity lacks the attribute. */
