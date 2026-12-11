@@ -272,8 +272,35 @@ public final class ServerConfig {
             BOSS_STAT_VALUES = new LinkedHashMap<>();
 
     static {
+        // defineList, not define: nightconfig's define() predicate
+        // compares container classes (ListN vs the parsed ArrayList),
+        // so file rows were rejected on load - see rowValue.
         BOSS_STAT_DEFAULTS.forEach((id, stats) -> BOSS_STAT_VALUES.put(id,
-                SERVER.define("bossStats." + id, stats)));
+                rowValue(id, stats)));
+    }
+
+    /**
+     * One boss row as a list-valued spec entry. {@code defineList}
+     * validates elements, not the container class: nightconfig's plain
+     * {@code define()} predicate is {@code DEFAULT.getClass()
+     * .isAssignableFrom(value.getClass())}, our {@code List.of}
+     * defaults are {@code ListN} while a parsed TOML row is an
+     * {@code ArrayList} - every file row was rejected on load,
+     * corrected back to the default, and the mirror re-set it forever
+     * (byte-quiet, log never converging; list-knob edits were silently
+     * reverted). The cast is the API's generic mismatch -
+     * {@code defineList} returns {@code List<? extends T>}.
+     *
+     * @param id    the boss entity id
+     * @param stats the default row
+     * @return the spec value for the row
+     */
+    @SuppressWarnings("unchecked")
+    private static ForgeConfigSpec.ConfigValue<List<Double>> rowValue(
+            String id, List<Double> stats) {
+        return (ForgeConfigSpec.ConfigValue<List<Double>>) (ForgeConfigSpec.ConfigValue<?>)
+                SERVER.defineList("bossStats." + id, stats,
+                        value -> value instanceof Number);
     }
 
     public static final ForgeConfigSpec SPEC = SERVER.build();
@@ -519,7 +546,11 @@ public final class ServerConfig {
             List<Double> target) {
         ForgeConfigSpec.ConfigValue<List<Double>> value =
                 BOSS_STAT_VALUES.get(id);
-        if (value == null || value.get().equals(target)) {
+        if (value == null) {
+            return false;
+        }
+        List<Double> current = value.get();
+        if (current != null && current.equals(target)) {
             return false;
         }
         value.set(target);
