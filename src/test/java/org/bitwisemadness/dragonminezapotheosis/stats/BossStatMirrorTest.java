@@ -37,7 +37,7 @@ class BossStatMirrorTest {
         assertEquals(List.of(750.0D, 75.0D, 75.0D, -1.0D, -1.0D, -1.0D),
                 ServerConfig.bossStat("dragonminez:saga_raditz"),
                 "the LORE triple plus the armor axis at entity default");
-        assertEquals(List.of(7.0e12, 7.0e11, 7.0e11),
+        assertEquals(List.of(7.0e12, 7.0e11, 7.0e11, -1.0, -1.0, -1.0),
                 ServerConfig.bossStat("dmzsparking:saga_jiren_fp"),
                 "an id the source cannot serve keeps its row untouched");
         assertEquals(0, BossStatWriter.mirrorDefaultTable(source),
