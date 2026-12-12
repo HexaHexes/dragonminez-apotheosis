@@ -226,15 +226,19 @@ public final class ServerConfig {
                     .define(ENABLE_EXTRA_DMZ_END_AND_OTHERWORLD_BOSSES_KEY,
                             true);
 
-    /** Whether the boss datapack is extracted (default on, issues #3/#9). */
+    /**
+     * Whether the datapack is extracted (default on, issues #3/#9 and
+     * the #12 D6 affix/gem overrides that ride the same zip).
+     */
     public static final ForgeConfigSpec.ConfigValue<Boolean>
             EXTRACT_BOSS_DATAPACK =
-            SERVER.comment("Issues #3/#9: copy the boss datapack zip from "
+            SERVER.comment("Issues #3/#9/#12: copy the datapack zip from "
                             + "this jar to <world>/datapacks on server "
-                            + "start so the rarity pins and the Sparking "
-                            + "roster load as a world-level pack "
-                            + "(deterministically overriding same-path "
-                            + "files any mod jar ships). First boot "
+                            + "start so the rarity pins, the Sparking "
+                            + "roster and the converted health rows load "
+                            + "as a world-level pack (deterministically "
+                            + "overriding same-path files any mod jar "
+                            + "ships). First boot "
                             + "writes it; the pack loads from the next "
                             + "restart on (1.20.1 reads datapacks while "
                             + "creating the world stem). Off = removes "
