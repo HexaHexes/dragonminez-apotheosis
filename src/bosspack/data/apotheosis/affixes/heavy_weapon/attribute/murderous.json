@@ -1,0 +1,40 @@
+{
+	"type": "apotheosis:attribute",
+	"attribute": "dragonminez_apotheosis:strength_pct",
+	"operation": "MULTIPLY_BASE",
+	"values": {
+		"common": {
+			"min": 0.0423,
+			"steps": 8,
+			"step": 0.0035
+		},
+		"uncommon": {
+			"min": 0.0423,
+			"steps": 8,
+			"step": 0.0035
+		},
+		"rare": {
+			"min": 0.0493,
+			"steps": 8,
+			"step": 0.0035
+		},
+		"epic": {
+			"min": 0.0563,
+			"steps": 10,
+			"step": 0.0035
+		},
+		"mythic": {
+			"min": 0.0704,
+			"steps": 10,
+			"step": 0.0035
+		},
+		"ancient": {
+			"min": 0.0986,
+			"steps": 10,
+			"step": 0.0035
+		}
+	},
+	"types": [
+		"heavy_weapon"
+	]
+}

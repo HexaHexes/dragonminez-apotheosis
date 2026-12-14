@@ -106,11 +106,16 @@ compose on top, and with the pins they are x1.
 The pack ships this mod's own affix and gem content under the
 `dragonminez_apotheosis` namespace - **76 affixes** (19 stats x 4 armor
 slots) and **19 gems** (one per stat, four slot-gated bonuses each) -
-and overrides no stock Apotheosis file any more: the #12 D6 rows
-(`blessed`, `brawlers`) are retired with it. One row exists per main
-stat (the six bridge attributes), per sub stat (DMZ's own attribute-backed
-values) and per regen (the three regen bridges), so gear speaks to every
-DMZ surface the owner listed.
+plus exactly three stock Apotheosis overrides: the #12 D2 conversion,
+where `murderous`, `violent` and ballast's two attack rows ride
+`dragonminez_apotheosis:strength_pct` `MULTIPLY_BASE` at the
+divisor-71 ladder (every term is the stock flat over 71, four decimals
+- the research's published 13 % / 9.5 % / 18 % / 14 % anchors
+reproduce exactly). The #12 D6 rows (`blessed`, `brawlers`) are retired
+and ship nowhere. One row exists per main stat (the six bridge
+attributes), per sub stat (DMZ's own attribute-backed values) and per
+regen (the three regen bridges), so gear speaks to every DMZ surface
+the owner listed.
 
 Every value follows the owner-approved ladder (issue #15): per-rarity
 **2/4/6/8/10/12 %** `MULTIPLY_BASE` (common to ancient) scaled by the
@@ -122,12 +127,13 @@ per-rarity only, so per-slot magnitude needs one id per slot); each gem
 carries four `gem_class`-gated bonuses, one per slot, on the same
 ladders.
 
-Both files ride the same world-level zip as the boss files (sources in
-`src/bosspack/data/dragonminez_apotheosis/...`), so `extractBossDatapack`
-stays the one knob for the whole pack. The structural test pins the
-blast radius: exactly those 95 files ship in our namespace, zero
-stock-namespace overrides remain, and every ladder is asserted value by
-value - drift in either direction fails the suite.
+All of it rides the same world-level zip as the boss files (sources
+under `src/bosspack/`), so `extractBossDatapack` stays the one knob for
+the whole pack. The structural tests pin the blast radius: exactly 95
+files in our namespace, exactly the three approved stock overrides
+(`murderous`, `violent`, `ballast`), and every ladder - own or
+overridden - asserted value by value, so drift in either direction
+fails the suite.
 
 ## Credits
 

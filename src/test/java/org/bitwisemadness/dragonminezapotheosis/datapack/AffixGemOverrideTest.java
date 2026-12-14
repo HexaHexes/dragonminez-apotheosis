@@ -22,12 +22,14 @@ import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Pins the apotheosis#15 replacement set: the shipped pack overrides
- * <em>no</em> stock Apotheosis file any more (the #12 D6 rows
- * {@code blessed}/{@code brawlers} are retired) and instead carries this
- * mod's own content under the {@code dragonminez_apotheosis} namespace -
- * exactly 76 affixes (19 stats x 4 armor slots) and 19 gems (one per
- * stat, four slot-gated bonuses each).
+ * Pins the apotheosis#15 replacement set: this mod's own content under
+ * the {@code dragonminez_apotheosis} namespace - exactly 76 affixes
+ * (19 stats x 4 armor slots) and 19 gems (one per stat, four slot-gated
+ * bonuses each) - plus the three stock files the #12 D2 conversion
+ * overrides ({@code murderous}, {@code violent} and {@code ballast}'s
+ * two attack rows, all riding {@code strength_pct} at the divisor-71
+ * ladder). The #12 D6 rows {@code blessed}/{@code brawlers} are retired
+ * and ship nowhere.
  *
  * <p>Every value comes from the owner-approved ladder (issue #15,
  * issuecomment-7675005306): per-rarity 2/4/6/8/10/12% MULTIPLY_BASE
@@ -52,6 +54,16 @@ class AffixGemOverrideTest {
 
     /** Everything else the pack ships is boss content (issues #3/#9). */
     private static final String BOSSES_ROOT = "data/apotheosis/bosses/";
+
+    /**
+     * The three stock files the #12 D2 conversion may override: the two
+     * attack affixes and ballast's gem, all riding {@code strength_pct}
+     * at the divisor-71 ladder (stock flat / 71, four decimals).
+     */
+    private static final Set<String> STOCK_OVERRIDES = Set.of(
+            STOCK + "affixes/heavy_weapon/attribute/murderous.json",
+            STOCK + "affixes/sword/attribute/violent.json",
+            STOCK + "gems/core/ballast.json");
 
     /** Rarity order, the six stock rarities. */
     private static final String[] RARITIES = {
@@ -196,7 +208,7 @@ class AffixGemOverrideTest {
     }
 
     @Test
-    void thePackShipsNoStockNamespaceOverrides() throws IOException {
+    void shipsExactlyTheApprovedStockOverrides() throws IOException {
         Set<String> stock = new TreeSet<>();
         for (String name : shippedEntries().keySet()) {
             if (name.startsWith(STOCK) && !name.startsWith(BOSSES_ROOT)
@@ -204,9 +216,95 @@ class AffixGemOverrideTest {
                 stock.add(name);
             }
         }
-        assertTrue(stock.isEmpty(),
-                "#15 retires the D6 rows; the pack may override no stock "
-                        + "file, found " + stock);
+        assertEquals(STOCK_OVERRIDES, stock,
+                "#12 D2 allows exactly these stock overrides (the D6 "
+                        + "rows stay retired), found " + stock);
+    }
+
+    /**
+     * murderous and violent convert their stock attack flats to the
+     * strength bridge: every term is the stock flat over 71 (the
+     * research's published anchor ladder), four decimals, step 0.0035
+     * = 0.25 / 71 - stock steps and type gates untouched.
+     */
+    @Test
+    void murderousAndViolentRideStrengthAtTheDivisor71()
+            throws IOException {
+        Map<String, byte[]> entries = shippedEntries();
+
+        JsonObject murderous = entry(entries,
+                STOCK + "affixes/heavy_weapon/attribute/murderous.json");
+        assertStrengthRide("murderous", murderous);
+        assertSteppedRoll("murderous", murderous,
+                new double[]{0.0423, 0.0423, 0.0493, 0.0563, 0.0704,
+                        0.0986},
+                new int[]{8, 8, 8, 10, 10, 10}, "heavy_weapon");
+
+        JsonObject violent = entry(entries,
+                STOCK + "affixes/sword/attribute/violent.json");
+        assertStrengthRide("violent", violent);
+        assertSteppedRoll("violent", violent,
+                new double[]{0.0282, 0.0282, 0.0423, 0.0563, 0.0563,
+                        0.0563},
+                new int[]{4, 4, 4, 8, 8, 12}, "sword", "trident");
+    }
+
+    /**
+     * ballast converts only its two attack rows; the durability and
+     * knockback rows keep their stock shape, values and operations.
+     */
+    @Test
+    void ballastRidesItsAttackRowsAndKeepsTheOtherTwo()
+            throws IOException {
+        Map<String, byte[]> entries = shippedEntries();
+        JsonObject ballast =
+                entry(entries, STOCK + "gems/core/ballast.json");
+        assertEquals("ballast", ballast.get("variant").getAsString(),
+                "ballast keeps its variant");
+        assertEquals(10, ballast.get("weight").getAsInt(),
+                "ballast keeps the stock weight");
+        assertEquals(0, ballast.get("quality").getAsInt(),
+                "ballast keeps the stock quality");
+        assertTrue(ballast.getAsJsonArray("dimensions").isEmpty(),
+                "ballast is not dimension-gated");
+
+        JsonArray bonuses = ballast.getAsJsonArray("bonuses");
+        assertEquals(4, bonuses.size(),
+                "ballast keeps all four stock bonuses");
+
+        JsonObject light = bonus(ballast, 0);
+        assertStrengthRide("ballast light", light);
+        assertGemClass(light, "light_weapon", "sword", "trident");
+        assertLadder("ballast light", light.getAsJsonObject("values"),
+                new double[]{0.0141, 0.0282, 0.0493, 0.0704, 0.0986,
+                        0.1408});
+
+        JsonObject heavy = bonus(ballast, 1);
+        assertStrengthRide("ballast heavy", heavy);
+        assertGemClass(heavy, "heavy_weapon", "heavy_weapon");
+        assertLadder("ballast heavy", heavy.getAsJsonObject("values"),
+                new double[]{0.0282, 0.0563, 0.0704, 0.0986, 0.1268,
+                        0.1831});
+
+        JsonObject breaker = bonus(ballast, 2);
+        assertEquals("apotheosis:durability",
+                breaker.get("type").getAsString(),
+                "the durability row stays stock");
+        assertGemClass(breaker, "breaker", "pickaxe", "shovel");
+        assertLadder("ballast durability",
+                breaker.getAsJsonObject("values"),
+                new double[]{0.10, 0.15, 0.25, 0.35, 0.45, 0.60});
+
+        JsonObject coreArmor = bonus(ballast, 3);
+        assertEquals("minecraft:generic.knockback_resistance",
+                coreArmor.get("attribute").getAsString(),
+                "the knockback row still targets vanilla");
+        assertEquals("ADDITION", coreArmor.get("operation").getAsString(),
+                "the knockback row keeps its stock operation");
+        assertGemClass(coreArmor, "core_armor", "chestplate", "leggings");
+        assertLadder("ballast knockback",
+                coreArmor.getAsJsonObject("values"),
+                new double[]{0.1, 0.2, 0.3, 0.4, 0.5, 0.7});
     }
 
     @Test
@@ -302,6 +400,57 @@ class AffixGemOverrideTest {
                 assertLadder(where, bonus.getAsJsonObject("values"),
                         ladder(stat, i));
             }
+        }
+    }
+
+    /** Asserts the D2 shape: apotheosis:attribute on the strength bridge. */
+    private static void assertStrengthRide(String where, JsonObject bonus) {
+        assertEquals("apotheosis:attribute",
+                bonus.get("type").getAsString(), where + " type");
+        assertEquals("dragonminez_apotheosis:strength_pct",
+                bonus.get("attribute").getAsString(), where + " attribute");
+        assertEquals("MULTIPLY_BASE",
+                bonus.get("operation").getAsString(), where + " operation");
+    }
+
+    /**
+     * Asserts the stock-shaped stepped roll behind murderous/violent:
+     * min divided by 71, step 0.0035, stock steps, stock type gates.
+     */
+    private static void assertSteppedRoll(String where, JsonObject affix,
+            double[] mins, int[] steps, String... types) {
+        JsonObject values = affix.getAsJsonObject("values");
+        assertEquals(RARITIES.length, values.size(),
+                where + " must carry exactly the six stock rarities");
+        for (int i = 0; i < RARITIES.length; i++) {
+            JsonObject roll = values.getAsJsonObject(RARITIES[i]);
+            assertNotNull(roll, where + " must carry " + RARITIES[i]);
+            assertEquals(mins[i], roll.get("min").getAsDouble(), 0.0D,
+                    where + " min (" + RARITIES[i] + ")");
+            assertEquals(steps[i], roll.get("steps").getAsInt(),
+                    where + " steps (" + RARITIES[i] + ")");
+            assertEquals(0.0035D, roll.get("step").getAsDouble(), 0.0D,
+                    where + " step (" + RARITIES[i] + ")");
+        }
+        JsonArray list = affix.getAsJsonArray("types");
+        assertEquals(types.length, list.size(), where + " type count");
+        for (int i = 0; i < types.length; i++) {
+            assertEquals(types[i], list.get(i).getAsString(),
+                    where + " types[" + i + "]");
+        }
+    }
+
+    /** Asserts one gem class gate: the key and its exact type list. */
+    private static void assertGemClass(JsonObject bonus, String key,
+            String... types) {
+        JsonObject gemClass = bonus.getAsJsonObject("gem_class");
+        assertNotNull(gemClass, "every ballast row keeps its gem class");
+        assertEquals(key, gemClass.get("key").getAsString(), key + " key");
+        JsonArray list = gemClass.getAsJsonArray("types");
+        assertEquals(types.length, list.size(), key + " type count");
+        for (int i = 0; i < types.length; i++) {
+            assertEquals(types[i], list.get(i).getAsString(),
+                    key + " types[" + i + "]");
         }
     }
 
