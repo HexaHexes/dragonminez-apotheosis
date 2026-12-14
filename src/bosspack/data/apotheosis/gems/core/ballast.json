@@ -1,0 +1,84 @@
+{
+	"variant": "ballast",
+	"weight": 10,
+	"quality": 0,
+	"dimensions": [
+	],
+	"bonuses": [{
+			"type": "apotheosis:attribute",
+			"gem_class": {
+				"key": "light_weapon",
+				"types": [
+					"sword",
+					"trident"
+				]
+			},
+			"attribute": "dragonminez_apotheosis:strength_pct",
+			"operation": "MULTIPLY_BASE",
+			"values": {
+				"common": 0.0141,
+				"uncommon": 0.0282,
+				"rare": 0.0493,
+				"epic": 0.0704,
+				"mythic": 0.0986,
+				"ancient": 0.1408
+			}
+		},
+		{
+			"type": "apotheosis:attribute",
+			"gem_class": {
+				"key": "heavy_weapon",
+				"types": [
+					"heavy_weapon"
+				]
+			},
+			"attribute": "dragonminez_apotheosis:strength_pct",
+			"operation": "MULTIPLY_BASE",
+			"values": {
+				"common": 0.0282,
+				"uncommon": 0.0563,
+				"rare": 0.0704,
+				"epic": 0.0986,
+				"mythic": 0.1268,
+				"ancient": 0.1831
+			}
+		},
+		{
+			"type": "apotheosis:durability",
+			"gem_class": {
+				"key": "breaker",
+				"types": [
+					"pickaxe",
+					"shovel"
+				]
+			},
+			"values": {
+				"common": 0.10,
+				"uncommon": 0.15,
+				"rare": 0.25,
+				"epic": 0.35,
+				"mythic": 0.45,
+				"ancient": 0.60
+			}
+		},
+		{
+			"type": "apotheosis:attribute",
+			"gem_class": {
+				"key": "core_armor",
+				"types": [
+					"chestplate", "leggings"
+				]
+			},
+			"attribute": "minecraft:generic.knockback_resistance",
+			"operation": "ADDITION",
+			"values": {
+				"common": 0.1,
+				"uncommon": 0.2,
+				"rare": 0.3,
+				"epic": 0.4,
+				"mythic": 0.5,
+				"ancient": 0.7
+			}
+		}
+	]
+}
