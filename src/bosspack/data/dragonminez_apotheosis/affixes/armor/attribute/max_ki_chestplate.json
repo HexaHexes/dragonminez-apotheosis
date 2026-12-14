@@ -1,0 +1,16 @@
+{
+	"type": "apotheosis:attribute",
+	"attribute": "dragonminez:max_energy",
+	"operation": "MULTIPLY_BASE",
+	"values": {
+		"common": 0.028,
+		"uncommon": 0.056,
+		"rare": 0.084,
+		"epic": 0.112,
+		"mythic": 0.14,
+		"ancient": 0.168
+	},
+	"types": [
+		"chestplate"
+	]
+}

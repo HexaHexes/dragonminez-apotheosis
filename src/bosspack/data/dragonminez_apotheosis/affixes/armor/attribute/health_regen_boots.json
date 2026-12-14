@@ -1,0 +1,16 @@
+{
+	"type": "apotheosis:attribute",
+	"attribute": "dragonminez_apotheosis:health_regen_pct",
+	"operation": "MULTIPLY_BASE",
+	"values": {
+		"common": 0.008,
+		"uncommon": 0.016,
+		"rare": 0.024,
+		"epic": 0.032,
+		"mythic": 0.04,
+		"ancient": 0.048
+	},
+	"types": [
+		"boots"
+	]
+}

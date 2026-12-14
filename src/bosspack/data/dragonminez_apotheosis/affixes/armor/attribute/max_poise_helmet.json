@@ -1,0 +1,16 @@
+{
+	"type": "apotheosis:attribute",
+	"attribute": "dragonminez:max_poise",
+	"operation": "MULTIPLY_BASE",
+	"values": {
+		"common": 0.02,
+		"uncommon": 0.04,
+		"rare": 0.06,
+		"epic": 0.08,
+		"mythic": 0.1,
+		"ancient": 0.12
+	},
+	"types": [
+		"helmet"
+	]
+}

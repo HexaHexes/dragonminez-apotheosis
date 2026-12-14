@@ -1,0 +1,16 @@
+{
+	"type": "apotheosis:attribute",
+	"attribute": "dragonminez_apotheosis:stamina_regen_pct",
+	"operation": "MULTIPLY_BASE",
+	"values": {
+		"common": 0.012,
+		"uncommon": 0.024,
+		"rare": 0.036,
+		"epic": 0.048,
+		"mythic": 0.06,
+		"ancient": 0.072
+	},
+	"types": [
+		"leggings"
+	]
+}

@@ -1,0 +1,16 @@
+{
+	"type": "apotheosis:attribute",
+	"attribute": "dragonminez_apotheosis:strength_pct",
+	"operation": "MULTIPLY_BASE",
+	"values": {
+		"common": 0.016,
+		"uncommon": 0.032,
+		"rare": 0.048,
+		"epic": 0.064,
+		"mythic": 0.08,
+		"ancient": 0.096
+	},
+	"types": [
+		"boots"
+	]
+}

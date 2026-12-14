@@ -1,0 +1,84 @@
+{
+	"variant": "crit_damage",
+	"weight": 10,
+	"quality": 0,
+	"dimensions": [],
+	"bonuses": [
+		{
+			"type": "apotheosis:attribute",
+			"gem_class": {
+				"key": "helmet",
+				"types": [
+					"helmet"
+				]
+			},
+			"attribute": "dragonminez:crit_damage",
+			"operation": "MULTIPLY_BASE",
+			"values": {
+				"common": 0.02,
+				"uncommon": 0.04,
+				"rare": 0.06,
+				"epic": 0.08,
+				"mythic": 0.1,
+				"ancient": 0.12
+			}
+		},
+		{
+			"type": "apotheosis:attribute",
+			"gem_class": {
+				"key": "chestplate",
+				"types": [
+					"chestplate"
+				]
+			},
+			"attribute": "dragonminez:crit_damage",
+			"operation": "MULTIPLY_BASE",
+			"values": {
+				"common": 0.028,
+				"uncommon": 0.056,
+				"rare": 0.084,
+				"epic": 0.112,
+				"mythic": 0.14,
+				"ancient": 0.168
+			}
+		},
+		{
+			"type": "apotheosis:attribute",
+			"gem_class": {
+				"key": "leggings",
+				"types": [
+					"leggings"
+				]
+			},
+			"attribute": "dragonminez:crit_damage",
+			"operation": "MULTIPLY_BASE",
+			"values": {
+				"common": 0.024,
+				"uncommon": 0.048,
+				"rare": 0.072,
+				"epic": 0.096,
+				"mythic": 0.12,
+				"ancient": 0.144
+			}
+		},
+		{
+			"type": "apotheosis:attribute",
+			"gem_class": {
+				"key": "boots",
+				"types": [
+					"boots"
+				]
+			},
+			"attribute": "dragonminez:crit_damage",
+			"operation": "MULTIPLY_BASE",
+			"values": {
+				"common": 0.016,
+				"uncommon": 0.032,
+				"rare": 0.048,
+				"epic": 0.064,
+				"mythic": 0.08,
+				"ancient": 0.096
+			}
+		}
+	]
+}
