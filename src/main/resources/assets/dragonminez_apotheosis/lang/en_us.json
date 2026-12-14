@@ -1,0 +1,11 @@
+{
+  "attribute.name.dragonminez_apotheosis.strength_pct": "Strength",
+  "attribute.name.dragonminez_apotheosis.strike_power_pct": "Strike Power",
+  "attribute.name.dragonminez_apotheosis.resistance_pct": "Resistance",
+  "attribute.name.dragonminez_apotheosis.vitality_pct": "Vitality",
+  "attribute.name.dragonminez_apotheosis.ki_power_pct": "Ki Power",
+  "attribute.name.dragonminez_apotheosis.energy_pct": "Energy",
+  "attribute.name.dragonminez_apotheosis.health_regen_pct": "Health Regeneration",
+  "attribute.name.dragonminez_apotheosis.stamina_regen_pct": "Stamina Regeneration",
+  "attribute.name.dragonminez_apotheosis.energy_regen_pct": "Energy Regeneration"
+}
