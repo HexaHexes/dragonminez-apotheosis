@@ -6,7 +6,8 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "BossRegistrySpike",
-    "NaturalBossGateMixin"
+    "NaturalBossGateMixin",
+    "PoisePoolMixin"
   ],
   "client": [],
   "injectors": {
