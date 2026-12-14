@@ -5,12 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -19,38 +22,116 @@ import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Pins the Tier-1 data pass of the flat-to-relative pivot (apotheosis#12,
- * owner ruling D6): the shipped datapack overrides exactly two stock
- * Apotheosis files - the {@code generic.max_health} rows of
- * {@code armor/attribute/blessed} and {@code gems/core/brawlers} - and
- * snaps both to the stock {@code warlord} ladder
- * {@code .05/.10/.15/.20/.25/.30} as {@code MULTIPLY_BASE}, so the bonus
- * scales {@code (20 + VIT + gear flats)} forever instead of adding a
- * fixed number of hearts.
+ * Pins the apotheosis#15 replacement set: the shipped pack overrides
+ * <em>no</em> stock Apotheosis file any more (the #12 D6 rows
+ * {@code blessed}/{@code brawlers} are retired) and instead carries this
+ * mod's own content under the {@code dragonminez_apotheosis} namespace -
+ * exactly 76 affixes (19 stats x 4 armor slots) and 19 gems (one per
+ * stat, four slot-gated bonuses each).
  *
- * <p>The blast-radius test is the "only intended rows change" proof the
- * family requires: every other shipped entry is a boss file, and every
- * other row of {@code brawlers} is asserted against its stock Apotheosis
- * 7.4.8 value, so a stray edit anywhere else fails the suite.</p>
+ * <p>Every value comes from the owner-approved ladder (issue #15,
+ * issuecomment-7675005306): per-rarity 2/4/6/8/10/12% MULTIPLY_BASE
+ * scaled by the slot profile helmet 1.0 / chestplate 1.4 / leggings 1.2 /
+ * boots 0.8, with the three regen ladders at half strength. The ladders
+ * below are the golden form of the JSON: both sides carry the same
+ * literals, so any drift in either direction fails the suite.</p>
+ *
+ * <p>The six main-stat rows and the three regen rows target PR A's
+ * bridge attributes; the ten sub-stat rows target DMZ's own attributes,
+ * which are already registered on {@code EntityType.PLAYER}.</p>
  */
 class AffixGemOverrideTest {
 
-    /** The two files this ruling owns, relative to the pack root. */
-    private static final String BLESSED =
-            "data/apotheosis/affixes/armor/attribute/blessed.json";
-    private static final String BRAWLERS =
-            "data/apotheosis/gems/core/brawlers.json";
+    /** The pack as the jar carries it, entry name -> bytes. */
+    private static final String AFFIX_ROOT =
+            "data/dragonminez_apotheosis/affixes/armor/attribute/";
+    private static final String GEM_ROOT =
+            "data/dragonminez_apotheosis/gems/core/";
+    private static final String OURS = "data/dragonminez_apotheosis/";
+    private static final String STOCK = "data/apotheosis/";
 
     /** Everything else the pack ships is boss content (issues #3/#9). */
     private static final String BOSSES_ROOT = "data/apotheosis/bosses/";
 
-    /** The stock warlord ladder, in rarity order (D6's snap target). */
+    /** Rarity order, the six stock rarities. */
     private static final String[] RARITIES = {
         "common", "uncommon", "rare", "epic", "mythic", "ancient",
     };
-    private static final double[] LADDER = {
-        0.05, 0.10, 0.15, 0.20, 0.25, 0.30,
+
+    /** The four armor slots, in ladder order. */
+    private static final String[] SLOTS = {
+        "helmet", "chestplate", "leggings", "boots",
     };
+
+    /** Full-strength ladder per slot: 2/4/6/8/10/12% x slot profile. */
+    private static final double[][] FULL = {
+        {0.02, 0.04, 0.06, 0.08, 0.1, 0.12},
+        {0.028, 0.056, 0.084, 0.112, 0.14, 0.168},
+        {0.024, 0.048, 0.072, 0.096, 0.12, 0.144},
+        {0.016, 0.032, 0.048, 0.064, 0.08, 0.096},
+    };
+
+    /** The same ladder at half strength - the three regen rows. */
+    private static final double[][] HALF = {
+        {0.01, 0.02, 0.03, 0.04, 0.05, 0.06},
+        {0.014, 0.028, 0.042, 0.056, 0.07, 0.084},
+        {0.012, 0.024, 0.036, 0.048, 0.06, 0.072},
+        {0.008, 0.016, 0.024, 0.032, 0.04, 0.048},
+    };
+
+    /**
+     * One of the 19 stats: the file-name key, the attribute every row of
+     * that stat targets, and whether it rides the half-strength ladder.
+     */
+    private record Stat(String key, String attribute, boolean regen) {
+    }
+
+    /** The six main stats (PR A bridges), in owner-directive order. */
+    private static final List<Stat> MAIN = List.of(
+            new Stat("strength", "dragonminez_apotheosis:strength_pct",
+                    false),
+            new Stat("strike_power",
+                    "dragonminez_apotheosis:strike_power_pct", false),
+            new Stat("resistance",
+                    "dragonminez_apotheosis:resistance_pct", false),
+            new Stat("vitality", "dragonminez_apotheosis:vitality_pct",
+                    false),
+            new Stat("ki_power", "dragonminez_apotheosis:ki_power_pct",
+                    false),
+            new Stat("energy", "dragonminez_apotheosis:energy_pct",
+                    false));
+
+    /** The ten sub stats - DMZ's own attribute-backed values. */
+    private static final List<Stat> SUB = List.of(
+            new Stat("max_ki", "dragonminez:max_energy", false),
+            new Stat("max_stamina", "dragonminez:max_stamina", false),
+            new Stat("max_poise", "dragonminez:max_poise", false),
+            new Stat("health", "minecraft:generic.max_health", false),
+            new Stat("melee_damage", "dragonminez:melee_damage", false),
+            new Stat("strike_damage", "dragonminez:strike_damage", false),
+            new Stat("ki_damage", "dragonminez:ki_damage", false),
+            new Stat("defense", "dragonminez:defense", false),
+            new Stat("crit_chance", "dragonminez:crit_chance", false),
+            new Stat("crit_damage", "dragonminez:crit_damage", false));
+
+    /** The three regens (PR A bridges) - half strength by ruling. */
+    private static final List<Stat> REGEN = List.of(
+            new Stat("health_regen",
+                    "dragonminez_apotheosis:health_regen_pct", true),
+            new Stat("stamina_regen",
+                    "dragonminez_apotheosis:stamina_regen_pct", true),
+            new Stat("ki_regen",
+                    "dragonminez_apotheosis:energy_regen_pct", true));
+
+    /** All 19 stats, the set the file counts are derived from. */
+    private static final List<Stat> STATS;
+
+    static {
+        List<Stat> all = new ArrayList<>(MAIN);
+        all.addAll(SUB);
+        all.addAll(REGEN);
+        STATS = List.copyOf(all);
+    }
 
     /** The pack as the jar carries it, entry name -> bytes. */
     private static Map<String, byte[]> shippedEntries() throws IOException {
@@ -89,99 +170,139 @@ class AffixGemOverrideTest {
         }
     }
 
-    @Test
-    void thePackOverridesExactlyTheTwoTier1Files() throws IOException {
-        Map<String, byte[]> entries = shippedEntries();
+    /** The ladder a stat's rows ride, slot index in, values out. */
+    private static double[] ladder(Stat stat, int slot) {
+        return (stat.regen() ? HALF : FULL)[slot];
+    }
 
-        Set<String> overrides = new TreeSet<>();
-        for (String name : entries.keySet()) {
-            if (name.startsWith("data/apotheosis/")
-                    && !name.startsWith(BOSSES_ROOT)
-                    && name.endsWith(".json")) {
-                overrides.add(name);
+    /** The 76 affix file names the pack must carry, sorted. */
+    private static Set<String> expectedAffixes() {
+        Set<String> expected = new TreeSet<>();
+        for (Stat stat : STATS) {
+            for (String slot : SLOTS) {
+                expected.add(stat.key() + "_" + slot + ".json");
             }
         }
-
-        assertEquals(Set.of(BLESSED, BRAWLERS), overrides,
-                "the #12 D6 pass may ship exactly these two overrides "
-                        + "and nothing else");
+        return expected;
     }
 
-    @Test
-    void blessedSnapsToTheWarlordHealthLadder() throws IOException {
-        JsonObject blessed = entry(shippedEntries(), BLESSED);
-
-        assertEquals("apotheosis:attribute", blessed.get("type").getAsString(),
-                "blessed stays an attribute affix");
-        assertEquals("minecraft:generic.max_health",
-                blessed.get("attribute").getAsString(),
-                "the affix still targets max health");
-        assertEquals("MULTIPLY_BASE",
-                blessed.get("operation").getAsString(),
-                "D6: the flat becomes relative (stock was ADDITION)");
-
-        JsonObject values = blessed.getAsJsonObject("values");
-        for (String rarity : RARITIES) {
-            assertTrue(values.get(rarity).isJsonPrimitive(),
-                    rarity + " must be the fixed warlord value, not a roll "
-                            + "block (D6 snaps, it does not re-roll)");
+    /** The 19 gem file names the pack must carry, sorted. */
+    private static Set<String> expectedGems() {
+        Set<String> expected = new TreeSet<>();
+        for (Stat stat : STATS) {
+            expected.add(stat.key() + ".json");
         }
-        assertLadder("blessed", values, LADDER);
-
-        assertEquals(4, blessed.getAsJsonArray("types").size(),
-                "all four armor pieces keep the affix");
+        return expected;
     }
 
     @Test
-    void brawlersSnapsOnlyItsHealthRow() throws IOException {
-        JsonObject brawlers = entry(shippedEntries(), BRAWLERS);
+    void thePackShipsNoStockNamespaceOverrides() throws IOException {
+        Set<String> stock = new TreeSet<>();
+        for (String name : shippedEntries().keySet()) {
+            if (name.startsWith(STOCK) && !name.startsWith(BOSSES_ROOT)
+                    && name.endsWith(".json")) {
+                stock.add(name);
+            }
+        }
+        assertTrue(stock.isEmpty(),
+                "#15 retires the D6 rows; the pack may override no stock "
+                        + "file, found " + stock);
+    }
 
-        assertEquals("brawlers", brawlers.get("variant").getAsString());
-        assertEquals(10, brawlers.get("weight").getAsInt(),
-                "the stock weight is untouched");
-        assertEquals(0, brawlers.get("quality").getAsInt(),
-                "the stock quality is untouched");
-        assertTrue(brawlers.getAsJsonArray("dimensions").isEmpty(),
-                "the stock dimension filter is untouched");
+    @Test
+    void shipsExactlyThe76AffixesAnd19Gems() throws IOException {
+        Set<String> affixes = new TreeSet<>();
+        Set<String> gems = new TreeSet<>();
+        Set<String> elsewhere = new TreeSet<>();
+        for (String name : shippedEntries().keySet()) {
+            if (name.endsWith("/")) {
+                continue;
+            }
+            if (name.startsWith(AFFIX_ROOT)) {
+                affixes.add(name.substring(AFFIX_ROOT.length()));
+            } else if (name.startsWith(GEM_ROOT)) {
+                gems.add(name.substring(GEM_ROOT.length()));
+            } else if (name.startsWith(OURS)) {
+                elsewhere.add(name);
+            }
+        }
+        assertEquals(expectedAffixes(), affixes,
+                "19 stats x 4 slots may ship exactly these affixes");
+        assertEquals(expectedGems(), gems,
+                "one gem per stat may ship exactly these gems");
+        assertTrue(elsewhere.isEmpty(),
+                "nothing else may ship in our namespace, found " + elsewhere);
+    }
 
-        assertEquals(4, brawlers.getAsJsonArray("bonuses").size(),
-                "all four stock bonuses survive");
+    @Test
+    void everyAffixCarriesItsSlotLadder() throws IOException {
+        Map<String, byte[]> entries = shippedEntries();
+        for (Stat stat : STATS) {
+            for (int i = 0; i < SLOTS.length; i++) {
+                String slot = SLOTS[i];
+                String where = stat.key() + "_" + slot;
+                JsonObject affix =
+                        entry(entries, AFFIX_ROOT + where + ".json");
+                assertEquals("apotheosis:attribute",
+                        affix.get("type").getAsString(), where + " type");
+                assertEquals(stat.attribute(),
+                        affix.get("attribute").getAsString(),
+                        where + " attribute");
+                assertEquals("MULTIPLY_BASE",
+                        affix.get("operation").getAsString(),
+                        where + " operation");
+                assertLadder(where, affix.getAsJsonObject("values"),
+                        ladder(stat, i));
+                JsonArray types = affix.getAsJsonArray("types");
+                assertEquals(1, types.size(),
+                        where + " pins exactly one armor slot");
+                assertEquals(slot, types.get(0).getAsString(),
+                        where + " slot");
+            }
+        }
+    }
 
-        JsonObject attackSpeed = bonus(brawlers, 0);
-        assertEquals("minecraft:generic.attack_speed",
-                attackSpeed.get("attribute").getAsString());
-        assertEquals("MULTIPLY_BASE",
-                attackSpeed.get("operation").getAsString(),
-                "stock row, untouched");
-        assertLadder("brawlers attack_speed",
-                attackSpeed.getAsJsonObject("values"),
-                new double[] {0.10, 0.15, 0.20, 0.25, 0.35, 0.50});
+    @Test
+    void everyGemCarriesOneBonusPerSlot() throws IOException {
+        Map<String, byte[]> entries = shippedEntries();
+        for (Stat stat : STATS) {
+            JsonObject gem = entry(entries, GEM_ROOT + stat.key() + ".json");
+            assertEquals(stat.key(), gem.get("variant").getAsString(),
+                    stat.key() + " variant");
+            assertEquals(10, gem.get("weight").getAsInt(),
+                    stat.key() + " keeps the stock common weight");
+            assertEquals(0, gem.get("quality").getAsInt(),
+                    stat.key() + " keeps the stock quality");
+            assertTrue(gem.getAsJsonArray("dimensions").isEmpty(),
+                    stat.key() + " is not dimension-gated");
 
-        JsonObject health = bonus(brawlers, 1);
-        assertEquals("minecraft:generic.max_health",
-                health.get("attribute").getAsString(),
-                "the D6 row still targets max health");
-        assertEquals("MULTIPLY_BASE", health.get("operation").getAsString(),
-                "D6: the flat becomes relative (stock was ADDITION)");
-        assertLadder("brawlers health",
-                health.getAsJsonObject("values"), LADDER);
-
-        JsonObject pierce = bonus(brawlers, 2);
-        assertEquals("attributeslib:armor_pierce",
-                pierce.get("attribute").getAsString());
-        assertEquals("ADDITION", pierce.get("operation").getAsString(),
-                "D8 waits on its liveness check; this row is untouched");
-        assertLadder("brawlers armor_pierce",
-                pierce.getAsJsonObject("values"),
-                new double[] {1, 2.5, 5, 7, 9, 14});
-
-        JsonObject shield = bonus(brawlers, 3);
-        assertEquals("minecraft:generic.max_health",
-                shield.get("attribute").getAsString());
-        assertEquals("MULTIPLY_TOTAL", shield.get("operation").getAsString(),
-                "the shield row is a different key and stays stock");
-        assertLadder("brawlers shield health",
-                shield.getAsJsonObject("values"), LADDER);
+            JsonArray bonuses = gem.getAsJsonArray("bonuses");
+            assertEquals(SLOTS.length, bonuses.size(),
+                    stat.key() + " carries one bonus per armor slot");
+            for (int i = 0; i < SLOTS.length; i++) {
+                String slot = SLOTS[i];
+                String where = stat.key() + " " + slot;
+                JsonObject bonus = bonus(gem, i);
+                assertEquals("apotheosis:attribute",
+                        bonus.get("type").getAsString(), where + " type");
+                JsonObject gemClass = bonus.getAsJsonObject("gem_class");
+                assertEquals(slot, gemClass.get("key").getAsString(),
+                        where + " class key");
+                JsonArray classTypes = gemClass.getAsJsonArray("types");
+                assertEquals(1, classTypes.size(),
+                        where + " gates exactly one armor slot");
+                assertEquals(slot, classTypes.get(0).getAsString(),
+                        where + " class slot");
+                assertEquals(stat.attribute(),
+                        bonus.get("attribute").getAsString(),
+                        where + " attribute");
+                assertEquals("MULTIPLY_BASE",
+                        bonus.get("operation").getAsString(),
+                        where + " operation");
+                assertLadder(where, bonus.getAsJsonObject("values"),
+                        ladder(stat, i));
+            }
+        }
     }
 
     private static JsonObject bonus(JsonObject gem, int index) {

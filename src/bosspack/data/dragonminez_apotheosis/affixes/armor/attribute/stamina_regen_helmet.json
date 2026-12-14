@@ -1,0 +1,16 @@
+{
+	"type": "apotheosis:attribute",
+	"attribute": "dragonminez_apotheosis:stamina_regen_pct",
+	"operation": "MULTIPLY_BASE",
+	"values": {
+		"common": 0.01,
+		"uncommon": 0.02,
+		"rare": 0.03,
+		"epic": 0.04,
+		"mythic": 0.05,
+		"ancient": 0.06
+	},
+	"types": [
+		"helmet"
+	]
+}

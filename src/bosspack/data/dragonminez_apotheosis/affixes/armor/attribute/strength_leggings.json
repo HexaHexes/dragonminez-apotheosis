@@ -1,0 +1,16 @@
+{
+	"type": "apotheosis:attribute",
+	"attribute": "dragonminez_apotheosis:strength_pct",
+	"operation": "MULTIPLY_BASE",
+	"values": {
+		"common": 0.024,
+		"uncommon": 0.048,
+		"rare": 0.072,
+		"epic": 0.096,
+		"mythic": 0.12,
+		"ancient": 0.144
+	},
+	"types": [
+		"leggings"
+	]
+}

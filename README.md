@@ -25,8 +25,8 @@ The absorption is in progress; each piece lands behind its own issue:
 - **Attribute bridge** - external attribute modifiers (Apotheosis,
   Apothic Attributes) converted into DragonMine Z stat bonuses, including
   the ki/stamina bridge attributes.
-- **Affixes and gems** - the content the absorbed mods shipped, with its
-  assets, carried as this mod's data.
+- **Affixes and gems** - our own set for the DMZ stats (issue #15): 76
+  affixes and 19 gems under this mod's namespace, carried as data.
 - **Module tuning** - Apotheosis's configs (enchantment caps, adventure
   rates, spawner rules) corrected through the same idempotent,
   backup-first config patching the family uses.
@@ -61,7 +61,7 @@ behind it.
 | `enableExtraDmzNamekBosses` | `true` | The 8 bundled Namek extra bosses in `dragonminez:namek` (absorbed default). |
 | `enableExtraDmzNetherAndDemonBosses` | `true` | The 4 bundled Nether/Demon extra bosses (absorbed default). |
 | `enableExtraDmzEndAndOtherworldBosses` | `true` | The 4 bundled End/Otherworld extra bosses (absorbed default). |
-| `extractBossDatapack` | `true` | Copy the datapack zip from this jar to `<world>/datapacks` on server start (issues #3/#9, plus the #12 D6 affix/gem overrides below): the rarity pins, the 32-id Sparking roster and the converted health rows load as a world-level pack that deterministically overrides same-path files any mod jar ships. First boot writes it; the pack loads from the next restart on (1.20.1 reads datapacks while creating the world stem). Off = removes the extracted file, stock behaviour (both health rows return to stock Apotheosis). |
+| `extractBossDatapack` | `true` | Copy the datapack zip from this jar to `<world>/datapacks` on server start (issues #3/#9, plus the #15 affix and gem set below): the rarity pins, the 32-id Sparking roster and this mod's own affix/gem rows load as a world-level pack that deterministically overrides same-path files any mod jar ships. First boot writes it; the pack loads from the next restart on (1.20.1 reads datapacks while creating the world stem). Off = removes the extracted file, stock behaviour (the set and any stock overrides disappear with it). |
 | `bossStatVariant` | `LORE` | Which base-stat table the join-time writer applies (issue #8, flipped to LORE once the lore lookup API shipped): `LORE` = dragonminez-lore's canonical table through its lookup API, falling back to `DEFAULT` whenever the lore mod is absent or has no value for a boss; `DEFAULT` = the absorbed 23 Apothic Stats TOML bases + the approved Sparking roster. The per-boss `[health, melee, ki]` triples live under `bossStats.<id>` in the same file. |
 
 The patcher runs on every server start under `always` (after the source
@@ -101,28 +101,33 @@ compose on top, and with the pins they are x1.
 
 **Base (the lore table) → rarity steps/affixes (the boss-feel layer, HP/ATK/KI pinned x1) → final.** There is no global multiplier layer: `apotheosis_balance` is removed (owner ruling — the pack rebalances affixes and gems itself; all 61 of its attribute keys and 4 globals were 1.0, so the removal is numerically a no-op). The `bossStats` table is the **generated mirror** of the LORE source: `BossStatWriter.mirrorDefaultTable` regenerates every spec row at server start under `patchMode != off`, so `DEFAULT == LORE` byte-for-byte, and the second boot writes nothing. The table carries the canonical armor/toughness/speed axis at `-1.0` (entity default — no canon armor numbers exist, so none are invented; rarity armor steps remain part of the feel layer). Acceptance is split by classpath: the structural test here pins the roster (81 bosspack ids), the rarity pins and the mirror's shape; value equality with the live lore table is pinned on that side (`BossStatLookupTest`) and proven in production by the mirror's own boot log.
 
-### The flat-to-relative health rows (apotheosis#12, ruling D6)
+### The affix and gem set (apotheosis#15)
 
-The first slice of the flat-to-relative pivot (issue #12) ships as data:
-the two Tier-1 `generic.max_health` rows - the `armor/attribute/blessed`
-affix and the `gems/core/brawlers` core-armor bonus - stop adding a fixed
-number of hearts and become `MULTIPLY_BASE` on the **stock `warlord`
-ladder** (`.05/.10/.15/.20/.25/.30`), so the bonus scales
-`(20 + VIT + all gear flats)` for as long as the gear does, instead of a
-one-time flat. The owner rejected the share-preserving `pct = flat/200`
-form for these two rows as a fresh-game nerf (blessed common would drop
-from ~6.9 % of a 29-HP pool to 1 %); the warlord snap lands at 5 % there
-and matches the ladder the stock relative-health gem already uses.
+The pack ships this mod's own affix and gem content under the
+`dragonminez_apotheosis` namespace - **76 affixes** (19 stats x 4 armor
+slots) and **19 gems** (one per stat, four slot-gated bonuses each) -
+and overrides no stock Apotheosis file any more: the #12 D6 rows
+(`blessed`, `brawlers`) are retired with it. One row exists per main
+stat (the six bridge attributes), per sub stat (DMZ's own attribute-backed
+values) and per regen (the three regen bridges), so gear speaks to every
+DMZ surface the owner listed.
+
+Every value follows the owner-approved ladder (issue #15): per-rarity
+**2/4/6/8/10/12 %** `MULTIPLY_BASE` (common to ancient) scaled by the
+slot profile **helmet 1.0 / chestplate 1.4 / leggings 1.2 / boots 0.8**,
+with the three regen ladders at **half strength** - a chest ancient main
+roll is 12 % x 1.4 = 16.8 %, a boots common regen roll 1 % x 0.8 =
+0.8 %. Affixes pin one armor slot each (Apotheosis values are
+per-rarity only, so per-slot magnitude needs one id per slot); each gem
+carries four `gem_class`-gated bonuses, one per slot, on the same
+ladders.
 
 Both files ride the same world-level zip as the boss files (sources in
-`src/bosspack/data/apotheosis/...`), so the pack deterministically beats
-the Apotheosis jar and `extractBossDatapack` stays the one knob for the
-whole pack - off returns both rows to stock Apotheosis. Every other #12
-row waits on its own seam (D1 elemental, D2 attack, D3+D4 armor and
-toughness → apotheosis#27, D7 knockback, D8 pierce/shred liveness), and
-the structural test pins the blast radius: exactly these two overrides
-ship, and every untouched row of `brawlers` is asserted against its stock
-Apotheosis 7.4.8 value.
+`src/bosspack/data/dragonminez_apotheosis/...`), so `extractBossDatapack`
+stays the one knob for the whole pack. The structural test pins the
+blast radius: exactly those 95 files ship in our namespace, zero
+stock-namespace overrides remain, and every ladder is asserted value by
+value - drift in either direction fails the suite.
 
 ## Credits
 
