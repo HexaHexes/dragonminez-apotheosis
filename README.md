@@ -27,9 +27,10 @@ The absorption is in progress; each piece lands behind its own issue:
   the ki/stamina bridge attributes.
 - **Affixes and gems** - our own set for the DMZ stats (issue #15): 76
   affixes and 19 gems under this mod's namespace, carried as data.
-- **Module tuning** - Apotheosis's configs (enchantment caps, adventure
-  rates, spawner rules) corrected through the same idempotent,
-  backup-first config patching the family uses.
+- **Config hygiene** - the same idempotent, backup-first config patching
+  the family uses, applied only to stale enchanting entries and orphan
+  configs (issues #5 and #6). Gameplay rates and recipes are never
+  retuned - see the scope ruling under issue #4 below.
 
 ## Status
 
@@ -169,6 +170,25 @@ value:
 | `apotheosis_balance` | **Removed** (owner ruling, apotheosis#3) - every value was 1.0, so the removal is a numeric no-op. |
 | Companions | **Kept**: Apothic Attributes, apothicdmz, dmzscaling, apothic_category_compat, apothic_materials, apothic_tooltip_cleanup, apothsb, easyapothcompat, apotheosis_bags, curios, easyanvils/easymagic - per-mod rationale on issue #6. |
 | Orphan configs (`apothic_extensions-client.toml`, `apothic_filter_compat-common.toml`) | **Deleted** by `patchOrphanConfigs` - no jar declares those mod ids and neither appears in the log; re-install the mods if they return. |
+
+### The adventure economy (issue #4)
+
+Scope ruling (owner, 2026-12-18): **this pack ships only affixes, gems
+and bosses.** The bosspack zip is exactly that surface - 78 affixes, 20
+gems, 81 boss rows - and carries no recipes, rarities, loot tables or
+economy rows. Everything Apotheosis-economic therefore stays stock:
+
+| Layer | Stance |
+| --- | --- |
+| Drop rates (affix 0.075, gem 0.045, boss +0.33, spawner value 0.11, chest loot rules) | **Stock** - no rate override ships; the loop stays early/mid-game income. |
+| Rarity weights (400/320/150/90/40/0) and `quality` | **Stock** - the optional mythic 40→60 bump declined with the scope ruling; `quality` frozen as a combat stat. |
+| Sinks (reforging XP ladder, sigil crafts, socketing at 1 sigil/socket cap 3, gem cutting, salvaging, the 5:1 material ladder) | **Stock** - no recipe override ships; the 2026-12-08 socket/enhancement adjustments are superseded by the scope ruling. |
+| Yen integration | **Gear-only, formal** (apotheosis#4, S-8) - zero `apotheosis:` entries in the yen price table and zero Apotheosis rows in Lightman's coin lists, deliberately: this loop pays and is paid in gear, never coins. |
+| Gateway (`boss_gate_small`) | **Documented-disabled** (Option B) - ships `forge:false`, and Gateways-to-Eternity is not installed, so no JSON could ever go live; no dependency will be added. |
+
+The full sinks/sources mapping (24-row decision table, all KEEP) is
+recorded on issue #4's research comments; none of its numbers ship
+because none of its rows are in scope.
 
 ## Credits
 
