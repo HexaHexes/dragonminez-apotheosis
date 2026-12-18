@@ -135,6 +135,41 @@ files in our namespace, exactly the three approved stock overrides
 overridden - asserted value by value, so drift in either direction
 fails the suite.
 
+### The module posture (issues #5 and #6)
+
+Everything is stock Apotheosis unless a knob or the tables below say
+otherwise - each non-default stance is an owner decision recorded on
+its issue, and both cleanups ride their patcher knobs.
+
+**Enchanting (#5)** - the 100-entry cap table ships with one tuned
+value:
+
+| Item | Stance |
+| --- | --- |
+| `minecraft:sweeping` 8/3 | **Kept** - the single tuned value in the file (Apotheosis default 5/0); DMZ's own combo system makes vanilla sweep harmless either way. |
+| `minecraft:protection` 8/4 | **Kept** - DMZ re-reads vanilla Protection and clamps total DR at 0.93 (DEF base cap 0.88), so full L8 vs L4 is +1.2pp: not a balance lever. |
+| Damage enchants (`sharpness` 9, `smite`/`bane_of_arthropods`/`impaling` 10) | **Stock kept** - DMZ's melee damage is STR-derived and never reads `generic.attack_damage`, but the vanilla hit amount above the unarmed 1.0 baseline (weapon base, crit, `EnchantmentHelper.getDamageBonus`) is retained flat on top of it (`CombatEvent`: `melee + max(0, amount - 1)`). The bonus is flat while DMZ melee scales with STR: early-game relevant, negligible at endgame magnitudes. |
+| `looting`/`fortune` 8/3 | **Kept** - rides the existing LightmansCurrency tables unchanged. |
+| `money_mending` 1/1 + `coin_magnet` 8/3 | **Kept** - a durability sink (1 copper/point + 4 coins/level vs `infinity`) and pickup radius only; no currency creation. |
+| `dragonminez:*` (9 entries) | **Kept** - coefficients re-verified; the registry holds exactly 9. |
+| 21 stale entries (`create`, `biomancy`, `supplementaries`, `mynethersdelight`, `tacz_eo`, `apotheosis_modern_ragnarok`) | **Deleted** by `patchStaleEnchantEntries` - the other 79 entries stand; off = the stock 100-entry file. |
+| Shelf stats (`enchanting_stats`) | **Stock** - no pack override ships; the jar's 29 files are the effective values. |
+| Potion-charm enchanting at eterna 50 | **Accepted** - the absolute eterna ceiling (draconic_endshelf only) = endgame-only charms. |
+
+**Modules and companions (#6):**
+
+| Item | Stance |
+| --- | --- |
+| Spawner module | **Stock** - the 26 modifier recipes take no mob inputs; `spawn_eggs."Banned Mobs"` stays empty (egg-to-spawner accepted as a feature); rogue spawners use vanilla mobs only; silk 1/100 stock. |
+| AFK-farm recipes (`no_ai`, `ignore_players`, `redstone_control`) | **Kept stock**. |
+| Potion charms | **Kept** - curios-restricted, extended list `night_vision` + `health_boost`; `health_boost` accepted as a one-slot luxury (recorded as a known second max-HP lever outside DMZ vitality). |
+| Gateway (`boss_gate_small`) | **Off** - ships `forge:false`; the only gateway in any jar. |
+| Village / Garden / Chronicle | **Off** - keep off unless a lore reason appears. |
+| Gem bags | **Kept** - the artifact tier is inert without ApotheoticAdditions (cosmetic, no balance leak). |
+| `apotheosis_balance` | **Removed** (owner ruling, apotheosis#3) - every value was 1.0, so the removal is a numeric no-op. |
+| Companions | **Kept**: Apothic Attributes, apothicdmz, dmzscaling, apothic_category_compat, apothic_materials, apothic_tooltip_cleanup, apothsb, easyapothcompat, apotheosis_bags, curios, easyanvils/easymagic - per-mod rationale on issue #6. |
+| Orphan configs (`apothic_extensions-client.toml`, `apothic_filter_compat-common.toml`) | **Deleted** by `patchOrphanConfigs` - no jar declares those mod ids and neither appears in the log; re-install the mods if they return. |
+
 ## Credits
 
 - Built on [Minecraft Forge](https://files.minecraftforge.net/).
