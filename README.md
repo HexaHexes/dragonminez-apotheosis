@@ -34,10 +34,14 @@ The absorption is in progress; each piece lands behind its own issue:
 
 ## Status
 
-In development - the absorption work is tracked in this repository's
-issues. `DMZ Apothic & Vanilla Scaling` and `DragonMine Z: Apothic Stats`
-are replaced piece by piece; until a piece lands, the original mod still
-provides it.
+The **absorption is complete** (issue #2): every piece landed behind
+its own knob, both absorbed mods - `DMZ Apothic & Vanilla Scaling` and
+`DragonMine Z: Apothic Stats` - are dropped from the pack (server and
+client instances verified 2026-12-18, no jar under either name), and
+the production server boots clean with neither present. Each module's
+tuned/stock/off decision is recorded on its issue and summarised in
+the posture sections below. New work continues behind this
+repository's open issues.
 
 ## Configuration
 
