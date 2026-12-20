@@ -46,11 +46,15 @@ public final class PoisePoolMixin {
     }
 
     /**
-     * Completes the attribute's percent across the whole poise pool.
+     * Completes the attribute's percent across the whole poise pool. The
+     * inject is cancellable - the handler rewrites the stock pool through
+     * {@code setReturnValue}, and Mixin hands a non-cancellable callback
+     * without the flag, which crashes the first caller (apotheosis#33).
      *
      * @param callback carries the stock pool, rewritten on return
      */
-    @Inject(method = "getMaxPoise", at = @At("RETURN"), remap = false)
+    @Inject(method = "getMaxPoise", at = @At("RETURN"), remap = false,
+            cancellable = true)
     private void dragonminezapotheosis$extendWholePool(
             CallbackInfoReturnable<Float> callback) {
         Player player = ((StatsData) (Object) this).getPlayer();
