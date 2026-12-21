@@ -26,7 +26,10 @@ The absorption is in progress; each piece lands behind its own issue:
   Apothic Attributes) converted into DragonMine Z stat bonuses, including
   the ki/stamina bridge attributes.
 - **Affixes and gems** - our own set for the DMZ stats (issue #15): 76
-  affixes and 19 gems under this mod's namespace, carried as data.
+  affixes and 19 gems under this mod's namespace, carried as data. The
+  gems also ship their display names and item models as client assets
+  (issue #36) - every model points `layer0` at a stock Apotheosis gem
+  sprite, so the set renders without any art being authored here.
 - **Config hygiene** - the same idempotent, backup-first config patching
   the family uses, applied only to stale enchanting entries and orphan
   configs (issues #5 and #6). Gameplay rates and recipes are never
