@@ -63,10 +63,13 @@ file into this repo verbatim as its own PR - never re-type or patch it by hand.
 
 ## Verification
 
-- Verify with the in-repo GameTest run (`./gradlew runGameTestServer`). Repos without
+- Verify with the in-repo GameTest run (`./gradlew runGameTestServer` runs
+  every node that carries a harness - both `1.20.1-forge` and `1.21.1-neoforge`
+  do; node-qualified `./gradlew :<node>:runGameTestServer` runs one). Repos without
   GameTests verify with `./gradlew build`. Never verify against a live CurseForge
   instance.
-- Keep `expectedTests` in `build.gradle` in sync with the `@GameTest` methods.
+- Keep each harness's `expectedTests` (in that node's `build.<loader>.gradle`)
+  in sync with the `@GameTest` methods it grades.
 - **Client-render features cannot be proven headless.** The honest scope is
   "build green + the user's in-game check" - say so rather than overclaiming.
 
@@ -348,10 +351,13 @@ The org's approved rewrite of record is `tensura-jade` PR #27
 - `ci.yml` runs three checks that back the branch protection rulesets: **junit**
   (build + the JUnit suite on every node, aggregated across
   `versions/*/build/test-results` and asserted non-vacuous), **gametest**
-  (`runGameTestServer`, graded on the `All N required tests passed` log line -
-  the exit code is not a reliable signal; the harness lives on the neoforge
-  node - the GameTest API is loader-specific - so the job is neoforge-only
-  until a node grows its own suite) and **version-bump** (a beta or stable bump must change the
+  (both nodes' `runGameTestServer`, each graded on its own log - the harness
+  `doLast` verdict (`GameTest OK: all N tests passed`) plus the vanilla
+  `All N required tests passed` count, because the task exit code is not a
+  reliable signal through `tee`; the GameTest annotations are
+  loader-specific, so the forge node carries the forge-guarded suites - the
+  poise whole-pool pin, apotheosis#35 - and the neoforge node the neoforge
+  ones) and **version-bump** (a beta or stable bump must change the
   version file and nothing else; an `-alpha` bump may bundle work; a PR labelled
   `breaking` forces the next clean bump to raise the major or minor version).
 - **Branch protection:** the default branch is guarded by two repository rulesets -
