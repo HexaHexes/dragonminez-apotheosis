@@ -6,8 +6,9 @@
 
 - [ ] This PR contains **one** logical changeset
 - [ ] `./gradlew build` passes locally (compiles)
-- [ ] `./gradlew runGameTestServer` passes locally (assert on the
-      `required tests passed` line - the exit code is not reliable)
+- [ ] `./gradlew runGameTestServer` passes locally - both nodes' harnesses
+      grade green (assert on each node's `required tests passed` line and
+      `GameTest OK` verdict - the exit code is not reliable)
 - [ ] If this PR touches a mixin in the `client` array: `./gradlew runClient`
         launched once (the gametest server never loads it - see `docs/mixin-rules.md`)
 - [ ] Change is documented; README updated if user-facing

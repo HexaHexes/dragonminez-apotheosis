@@ -155,62 +155,99 @@ jobs:
           java-version: '25'
           cache: gradle
 
-      # This task's exit code is not a pass signal - a run that executed zero
-      # tests still returned BUILD SUCCESSFUL - so this step never sets the
-      # outcome. The log line is authoritative (see below).
-      - name: Run GameTest server
+      # These tasks' exit codes are not a pass signal - a run that executed
+      # zero tests still returned BUILD SUCCESSFUL - so this step never sets
+      # the outcome. Each harness's log line is authoritative (see below).
+      - name: Run GameTest servers (both nodes)
         env:
           PACKAGE_READ_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.PACKAGE_READ_TOKEN || github.token }}
         run: |
           set +e
-          # The hang diagnostic: a healthy batch finishes inside ~2 minutes of
-          # job start, so a run still going at 4 minutes is wedged - dump every
-          # JVM's stack (the frozen server names its blocker) and stop the run
-          # instead of burning the 30-minute job timeout.
+          # The hang diagnostic: this job runs BOTH harnesses (apotheosis#35)
+          # - the forge node's first-ever CI gametest run also resolves its
+          # 1.20.1 run artifacts - so a healthy batch lands around 5-6 minutes
+          # of job start. Dump every JVM's stack at 9 minutes (the frozen
+          # server names its blocker) and stop the run instead of burning the
+          # 30-minute job timeout.
           (
-            sleep 240
-            echo "=== WATCHDOG THREAD DUMP at 4m (the batch had not finished) ===" > thread-dump.log
+            sleep 540
+            echo "=== WATCHDOG THREAD DUMP at 9m (the batch had not finished) ===" > thread-dump.log
             for pid in $(pgrep java); do
               echo "--- java pid $pid ---" >> thread-dump.log
               jstack $pid >> thread-dump.log 2>&1
             done
             pkill -f runGameTestServer || true
           ) &
-          ./gradlew runGameTestServer --no-daemon 2>&1 | tee gametest.log
-          echo "gradle exit code: $?" >> gametest.log
+          # Node-qualified, one log per harness (the family's gate
+          # convention): each node grades its own latest.log in its own
+          # doLast, and one node's failure must not hide the other's
+          # summary. ${PIPESTATUS[0]} is gradle's status - $? after tee
+          # would record tee's.
+          ./gradlew :1.20.1-forge:runGameTestServer --no-daemon 2>&1 | tee gametest-forge.log
+          echo "gradle exit code (forge): ${PIPESTATUS[0]}" >> gametest-forge.log
+          ./gradlew :1.21.1-neoforge:runGameTestServer --no-daemon 2>&1 | tee gametest-neoforge.log
+          echo "gradle exit code (neoforge): ${PIPESTATUS[0]}" >> gametest-neoforge.log
 
       - name: Assert GameTests ran and passed
         run: |
-          # The server prints "All 0 required tests passed :)" for a tree with
-          # no GameTests, so the count - not the phrase - makes this real.
-          LINE=$(grep -E "All [0-9]+ required tests passed" gametest.log || true)
+          # Per node: the harness doLast grades its own latest.log and only
+          # prints "GameTest OK" when green (its exit code never reaches
+          # this step through tee), and the vanilla "All N required tests
+          # passed" line proves the run was non-vacuous.
+          assert_harness() {
+            local log=$1
+            local node=$2
 
-          if [ -z "$LINE" ]; then
-            echo "::error::GameTest run never reported a result. The task exit code is not reliable, so this assertion is authoritative."
-            echo "--- last 120 lines ---"
-            tail -120 gametest.log
-            exit 1
-          fi
+            if [ ! -f "$log" ]; then
+              echo "::error::${node}: ${log} was never produced - the run step died before gradle started."
+              exit 1
+            fi
 
-          # Anchor on "All N": the line starts with a timestamp, so a bare
-          # [0-9]+ match would return the hour and the guard would never trip.
-          COUNT=$(echo "$LINE" | sed -E 's/.*All ([0-9]+) required tests passed.*/\1/')
+            if ! grep -q "GameTest OK: all" "$log"; then
+              echo "::error::${node}: the harness did not grade green (a failing doLast throws instead of printing)."
+              echo "--- last 60 lines ---"
+              tail -60 "$log"
+              exit 1
+            fi
 
-          if [ "$COUNT" -le 0 ]; then
-            echo "::error::GameTest server ran 0 tests. This tree carries no @GameTest methods, so the check would be passing vacuously."
-            exit 1
-          fi
+            # The server prints "All 0 required tests passed :)" for a tree
+            # with no GameTests, so the count - not the phrase - makes this
+            # real. Anchor on "All N": the line starts with a timestamp, so
+            # a bare [0-9]+ match would return the hour and the guard would
+            # never trip.
+            local line
+            local count
+            line=$(grep -E "All [0-9]+ required tests passed" "$log" || true)
 
-          echo "GameTests reported success: $COUNT tests passed."
+            if [ -z "$line" ]; then
+              echo "::error::${node}: GameTest run never reported a result. The task exit code is not reliable, so this assertion is authoritative."
+              echo "--- last 120 lines ---"
+              tail -120 "$log"
+              exit 1
+            fi
 
-      - name: Upload GameTest log
+            count=$(echo "$line" | sed -E 's/.*All ([0-9]+) required tests passed.*/\1/')
+
+            if [ "$count" -le 0 ]; then
+              echo "::error::${node}: GameTest server ran 0 tests - the check would be passing vacuously."
+              exit 1
+            fi
+
+            echo "${node}: GameTests reported success: ${count} tests passed."
+          }
+
+          assert_harness gametest-forge.log 1.20.1-forge
+          assert_harness gametest-neoforge.log 1.21.1-neoforge
+
+      - name: Upload GameTest logs
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: gametest-log
+          name: gametest-logs
           path: |
-            gametest.log
+            gametest-forge.log
+            gametest-neoforge.log
             thread-dump.log
           if-no-files-found: ignore
           retention-days: 7

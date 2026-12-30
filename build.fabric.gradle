@@ -30,8 +30,9 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 // The template mod ships no entrypoint-side behaviour beyond ModInitializer's
-// empty hook, and its GameTest harness is neoforge-only (the fabric gametest
-// API is a different surface) - so no dev runs are registered on this node.
+// empty hook, and its GameTest harness lives on the forge and neoforge nodes
+// (the fabric gametest API is a different surface) - so no dev runs are
+// registered on this node.
 loom {
 }
 

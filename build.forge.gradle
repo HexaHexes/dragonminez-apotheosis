@@ -30,6 +30,17 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 17
 }
 
+// Game tests compile against main but are never part of it, so the jar cannot
+// ship them. Declared before legacyForge because the mods block joins it.
+// (apotheosis#35: the forge node grows its own harness so the forge-gated
+// PoisePoolMixin can be pinned headless - it never met the neoforge harness.)
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += output + sourceSets.main.output + configurations.runtimeClasspath
+    }
+}
+
 legacyForge {
     // The version string is <mc>-<forge> (files.minecraftforge.net).
     version = "${mc}-${property('forge_version')}"
@@ -59,11 +70,32 @@ legacyForge {
             // (docs/mixin-rules.md verification greps rely on these lines).
             systemProperty 'mixin.debug.verbose', 'true'
         }
+
+        // Headless verification: boots GameTestServer, runs every @GameTest,
+        // exits - and applies this node's forge-gated mixins on the way up,
+        // which is exactly what the poise whole-pool pin exercises.
+        gameTestServer {
+            type = "gameTestServer"
+            gameDirectory = project.layout.projectDirectory.dir('run')
+            // Dev runs load the mod as a folder, so the jar's MixinConfigs
+            // manifest is invisible; pass the config to mixin's launch plugin
+            // (without it PoisePoolMixin never loads and the pin would run
+            // against stock DMZ behaviour).
+            programArgument '--mixin.config'
+            programArgument 'dragonminez_apotheosis.mixins.json'
+            systemProperty 'mixin.debug.verbose', 'true'
+            // Scope the run to this mod's tests: the run classpath carries the
+            // whole pack graph (DMZ, Sparking, Apotheosis, ...), whose own
+            // gametests must not join this node's expectedTests count.
+            systemProperty 'forge.enabledGameTestNamespaces', property('mod_id')
+        }
     }
 
     mods {
         "${property('mod_id')}" {
             sourceSet sourceSets.main
+            // Joined so @GameTestHolder is discovered in dev runs; still not jarred.
+            sourceSet sourceSets.gametest
         }
     }
 }
@@ -192,10 +224,57 @@ test {
     useJUnitPlatform()
 }
 
-// NOTE (mixins, docs/mixin-rules.md): forge 1.20.1 runs SRG names in
-// production, so mixins here need the mixin annotation processor and a
-// refmap - see the multi-loader mixin wiring section in docs/mixin-rules.md.
-// This node ships none, so none of that is wired.
+// --- GameTest harness -------------------------------------------------------
+
+// Grade the forge node's run on the log summary: the task's exit code is not a
+// reliable signal. Keep expectedTests in sync with the @GameTest methods in
+// src/gametest (the forge-guarded suites; the neoforge node grades its own in
+// build.neoforge.gradle).
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    def expectedTests = 1
+    doFirst {
+        // 1.20.1's GameTest runner resolves template="empty" from
+        // run/gameteststructures (1.21.1 falls back to a built-in), so the
+        // forge node materialises the one-block air structure itself.
+        def dir = file('run/gameteststructures')
+        dir.mkdirs()
+        def template = new File(dir, 'empty.snbt')
+        if (!template.exists()) {
+            template.text = '{size:[1,1,1],entities:[],blocks:[{pos:[I;0,0,0],' +
+                    'state:0}],palettes:[{Name:"minecraft:air"}]}'
+        }
+    }
+    doLast {
+        def log = file('run/logs/latest.log')
+        if (!log.exists()) {
+            throw new GradleException("GameTest produced no log at ${log}")
+        }
+        def text = log.text
+        def problems = []
+        def passMatcher = (text =~ /All (\d+) required tests passed/)
+        if (passMatcher.find()) {
+            def passed = passMatcher.group(1) as int
+            if (passed != expectedTests) {
+                problems << "only ${passed}/${expectedTests} tests passed"
+            }
+        } else if ((text =~ /\d+ required tests failed/).find()) {
+            problems << 'GameTest reported failed tests'
+        } else {
+            problems << 'no GameTest summary found in log'
+        }
+        if (text.contains('Encountered an unexpected exception')) {
+            problems << 'server crashed during tests'
+        }
+        if (text.contains('Mixin apply for mod') || text.contains('Failed to apply mixin')
+                || text.contains('InvalidMixinException')) {
+            problems << 'mixin apply failure in latest.log'
+        }
+        if (problems) {
+            throw new GradleException("GameTest failed: ${problems.join('; ')} - see ${log}")
+        }
+        logger.lifecycle("GameTest OK: all ${expectedTests} tests passed")
+    }
+}
 
 // --- Publishing -------------------------------------------------------------
 // Per-target GAVs (template#126 shape). LegacyForge reobfuscates the published
